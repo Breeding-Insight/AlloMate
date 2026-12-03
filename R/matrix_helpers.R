@@ -7,6 +7,7 @@
 #' Read an uploaded genotype/dosage matrix
 #' @param file Uploaded Shiny file object or file path
 #' @return numeric matrix, individuals in rows (rownames = IDs), markers in columns
+#' @noRd
 read_genotype_matrix <- function(file) {
   df <- read_uploaded_table(file, file_type = "GENOTYPES")
   if (ncol(df) < 2) {
@@ -25,6 +26,7 @@ read_genotype_matrix <- function(file) {
 #' Read a precomputed relationship/kinship matrix uploaded by the user
 #' @param file Uploaded Shiny file object or file path
 #' @return numeric matrix with rownames/colnames = individual IDs, aligned to the same order
+#' @noRd
 read_relationship_matrix_upload <- function(file) {
   path <- if (is.character(file)) file else file$datapath
   name <- if (is.character(file)) basename(file) else file$name
@@ -64,6 +66,7 @@ read_relationship_matrix_upload <- function(file) {
 #' @param already_kinship If TRUE, mat is returned unchanged. If FALSE (default),
 #'   mat is treated as a relationship matrix and divided by 2.
 #' @return kinship matrix suitable for run_ocs()
+#' @noRd
 matrix_to_kinship <- function(mat, already_kinship = FALSE) {
   if (isTRUE(already_kinship)) mat else mat / 2
 }
@@ -71,6 +74,7 @@ matrix_to_kinship <- function(mat, already_kinship = FALSE) {
 #' Validate a relationship/kinship matrix before use
 #' @param mat Matrix to validate
 #' @return TRUE (invisibly) if valid, otherwise throws an error
+#' @noRd
 validate_relationship_matrix <- function(mat) {
   if (!is.matrix(mat)) {
     stop("Resulting object is not a matrix.")
@@ -163,6 +167,7 @@ pedigree_to_df <- function(pedigree) {
 #' vector in G's null space and makes G singular by construction for any input.
 #' Hmatrix(method = "Martini") inverts the genotyped block G22 with solve(),
 #' so an unblended G fails on every dataset regardless of marker count.
+#' @noRd
 build_relationship_matrix <- function(matrix_type,
                                       pedigree     = NULL,
                                       genotypes    = NULL,
@@ -246,6 +251,7 @@ build_relationship_matrix <- function(matrix_type,
 #'   kinship (0.5) scale. If FALSE (default), they are treated as a relationship
 #'   matrix (A/G/H) and halved via matrix_to_kinship().
 #' @return list(kinship_matrix, pedigree, stats, raw_ped)
+#' @noRd
 resolve_kinship_input <- function(source,
                                   pedigree_file     = NULL,
                                   matrix_file       = NULL,

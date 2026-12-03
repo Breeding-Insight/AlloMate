@@ -195,10 +195,6 @@ mod_Home_server <- function(input, output, session, parent_session){
   })
 }
 
-# Suppress global variable and function notes for CRAN checks
-utils::globalVariables(c(
-  ".__hl__", "Xb", "Yb"
-))
 ## To be copied in the UI
 # mod_Home_ui("Home_1")
 ## To be copied in the server

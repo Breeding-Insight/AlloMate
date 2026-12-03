@@ -6,6 +6,7 @@
 #' @param n Number of traits
 #' @param ns Namespace function for module-safe input IDs
 #' @return UI elements for trait inputs
+#' @noRd
 create_trait_inputs <- function(n, ns = function(id) id) {
   tagList(
     lapply(seq_len(n), function(i) {
@@ -23,6 +24,7 @@ create_trait_inputs <- function(n, ns = function(id) id) {
 #' @param n Number of traits
 #' @param ns Namespace function for module-safe input IDs
 #' @return UI elements for OCS trait inputs
+#' @noRd
 create_ocs_trait_inputs <- function(n, ns = function(id) id) {
   lapply(1:n, function(i) {
     fluidRow(
@@ -35,6 +37,7 @@ create_ocs_trait_inputs <- function(n, ns = function(id) id) {
 
 #' Check if WebR is detected
 #' @return TRUE if WebR environment detected
+#' @noRd
 is_webr_environment <- function() {
   grepl("emscripten|wasm", tolower(R.version$platform))
 }
@@ -45,6 +48,7 @@ is_webr_environment <- function() {
 #' @param ebv_results EBV analysis results
 #' @param thresh Kinship threshold
 #' @return Formatted results for display
+#' @noRd
 format_kinship_ebv_results <- function(kinship_results, ebv_results, thresh) {
   if (!is.null(kinship_results) && !is.null(ebv_results)) {
     full_results <- left_join(kinship_results$results, ebv_results$results, by = c("Female", "Male"))
@@ -73,6 +77,7 @@ format_kinship_ebv_results <- function(kinship_results, ebv_results, thresh) {
 #' @param matrix_results Matrix results with masked values
 #' @param full_results Complete results
 #' @return Workbook object ready for saving
+#' @noRd
 create_kinship_ebv_workbook <- function(table_results, matrix_results, full_results) {
   wb <- createWorkbook()
 
@@ -117,20 +122,21 @@ create_kinship_ebv_workbook <- function(table_results, matrix_results, full_resu
 #' @param required_cols Required column names
 #' @param file_type Type of file for error messages
 #' @return TRUE if valid, throws error if invalid
+#' @noRd
 validate_file_upload <- function(file, required_cols = NULL, file_type = "file") {
-  if (is.null(file)) stop(paste("❌ No", file_type, "uploaded"))
-  if (file$size == 0) stop(paste("❌", file_type, "file is empty"))
+  if (is.null(file)) stop(paste("\u274C No", file_type, "uploaded"))
+  if (file$size == 0) stop(paste("\u274C", file_type, "file is empty"))
 
   tryCatch({
     df <- read_table(file$datapath)
-    if (nrow(df) == 0) stop(paste("❌", file_type, "file contains no data"))
+    if (nrow(df) == 0) stop(paste("\u274C", file_type, "file contains no data"))
 
     if (!is.null(required_cols)) {
       missing_cols <- setdiff(required_cols, names(df))
-      if (length(missing_cols) > 0) stop(paste("❌", file_type, "missing required columns:", paste(missing_cols, collapse = ", ")))
+      if (length(missing_cols) > 0) stop(paste("\u274C", file_type, "missing required columns:", paste(missing_cols, collapse = ", ")))
     }
     TRUE
-  }, error = function(e) stop(paste("❌ Error reading", file_type, ":", e$message)))
+  }, error = function(e) stop(paste("\u274C Error reading", file_type, ":", e$message)))
 }
 
 #' Generate user feedback messages
@@ -138,7 +144,8 @@ validate_file_upload <- function(file, required_cols = NULL, file_type = "file")
 #' @param message Success or error message
 #' @param operation Type of operation performed
 #' @return Formatted feedback message
+#' @noRd
 generate_feedback <- function(success, message, operation) {
-  if (success) paste0("✅ ", operation, " completed successfully: ", message)
-  else paste0("❌ ", operation, " failed: ", message)
+  if (success) paste0("\u2705 ", operation, " completed successfully: ", message)
+  else paste0("\u274C ", operation, " failed: ", message)
 }

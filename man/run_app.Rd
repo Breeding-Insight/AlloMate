@@ -36,6 +36,16 @@ expression in order for the match to be considered successful.}
 \item{...}{arguments to pass to golem_opts.
 See `?golem::get_golem_options` for more details.}
 }
+\value{
+A `shiny.appobj` object. The app starts when this object is
+  printed, which happens automatically at the console.
+}
 \description{
 Run the Shiny Application
+}
+\examples{
+if (interactive()) {
+  run_app()
+}
+
 }

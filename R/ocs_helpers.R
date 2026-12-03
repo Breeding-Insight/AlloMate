@@ -20,6 +20,7 @@
 #' @return List with Candidate and Mating results, plus `kinship`: a list of
 #'   `target`, `achieved` (mean kinship of the optimal contributions), and
 #'   `target_met`
+#' @noRd
 run_ocs <- function(candidates_df,
                     kinship_matrix,
                     ebv_index,
@@ -52,7 +53,7 @@ run_ocs <- function(candidates_df,
 
   # Guard against empty or invalid solution (infeasible constraint)
   if (is.null(Offspring$parent) || nrow(Offspring$parent) == 0) {
-    stop(paste0("❌ No feasible OCS solution found under the current inbreeding constraint (ub.pKin = ",
+    stop(paste0("\u274C No feasible OCS solution found under the current inbreeding constraint (ub.pKin = ",
                 desired_inbreeding_rate, "). ",
                 "This typically means your candidate population is too closely related to meet this target. ",
                 "Try increasing the inbreeding rate threshold (e.g., 0.10 or higher) or reducing the number of offspring."))
@@ -66,7 +67,7 @@ run_ocs <- function(candidates_df,
 
   # Additional check: verify non-zero contributions
   if (nrow(Candidate) == 0 || all(Candidate$oc == 0)) {
-    stop(paste0("❌ No feasible OCS solution found under the current inbreeding constraint (ub.pKin = ",
+    stop(paste0("\u274C No feasible OCS solution found under the current inbreeding constraint (ub.pKin = ",
                 desired_inbreeding_rate, "). ",
                 "This typically means your candidate population is too closely related to meet this target. ",
                 "Try increasing the inbreeding rate threshold (e.g., 0.10 or higher) or reducing the number of offspring."))
@@ -76,7 +77,7 @@ run_ocs <- function(candidates_df,
     if (!is.numeric(per_pair_kinship_limit) || length(per_pair_kinship_limit) != 1 ||
         is.na(per_pair_kinship_limit) || per_pair_kinship_limit <= 0 ||
         per_pair_kinship_limit >= 1) {
-      stop("❌ Per-pair kinship limit must be a numeric value between 0 and 1.")
+      stop("\u274C Per-pair kinship limit must be a numeric value between 0 and 1.")
     }
   }
 
@@ -84,7 +85,7 @@ run_ocs <- function(candidates_df,
   Candidate$n <- custom_noffspring(Candidate, num_offspring)$nOff
   Candidate <- filter(Candidate, n > 0)
   if (length(unique(Candidate$Sex)) < 2) {
-    stop("❌ OCS resulted in only one sex being selected. Cannot generate mating pairs.")
+    stop("\u274C OCS resulted in only one sex being selected. Cannot generate mating pairs.")
   }
 
   selected_ids <- Candidate$Indiv
@@ -97,7 +98,7 @@ run_ocs <- function(candidates_df,
   )
 
   if (nrow(Mating) == 0) {
-    stop("❌ No feasible mating plan could be generated under the chosen settings. Try increasing the per-pair kinship limit or adjusting offspring counts.")
+    stop("\u274C No feasible mating plan could be generated under the chosen settings. Try increasing the per-pair kinship limit or adjusting offspring counts.")
   }
 
   validate_mating_consistency(Candidate, Mating)
@@ -111,6 +112,7 @@ run_ocs <- function(candidates_df,
 #' @importFrom magrittr %>%
 #' @param Candidate Candidate data frame with n column from noffspring
 #' @param Mating Mating plan containing Sire, Dam, and n columns
+#' @noRd
 reconcile_offspring_with_matings <- function(Candidate, Mating) {
   if (nrow(Mating) == 0) {
     Candidate$n <- 0
@@ -118,7 +120,7 @@ reconcile_offspring_with_matings <- function(Candidate, Mating) {
   }
 
   if (!all(c("Sire", "Dam", "n") %in% names(Mating))) {
-    stop("❌ Mating plan is missing required columns (Sire, Dam, n).")
+    stop("\u274C Mating plan is missing required columns (Sire, Dam, n).")
   }
 
   male_totals <- tapply(Mating$n, Mating$Sire, sum)
@@ -136,34 +138,35 @@ reconcile_offspring_with_matings <- function(Candidate, Mating) {
 #' Validate that mating plan matches expected offspring targets
 #' @param Candidate Candidate data frame with target n column from noffspring
 #' @param Mating Mating plan containing Sire, Dam, and n columns
+#' @noRd
 validate_mating_consistency <- function(Candidate, Mating) {
   if (nrow(Mating) == 0) {
-    stop("❌ No matings available to validate.")
+    stop("\u274C No matings available to validate.")
   }
 
   required_cols <- c("Sire", "Dam", "n")
   if (!all(required_cols %in% names(Mating))) {
-    stop("❌ Mating plan is missing required columns (Sire, Dam, n).")
+    stop("\u274C Mating plan is missing required columns (Sire, Dam, n).")
   }
 
   if (!"n" %in% names(Candidate)) {
-    stop("❌ Candidate table is missing target offspring counts (n).")
+    stop("\u274C Candidate table is missing target offspring counts (n).")
   }
 
   male_idx <- Candidate$Sex == "male"
   female_idx <- Candidate$Sex == "female"
 
-  expected_males <- setNames(Candidate$n[male_idx], Candidate$Indiv[male_idx])
-  expected_females <- setNames(Candidate$n[female_idx], Candidate$Indiv[female_idx])
+  expected_males <- stats::setNames(Candidate$n[male_idx], Candidate$Indiv[male_idx])
+  expected_females <- stats::setNames(Candidate$n[female_idx], Candidate$Indiv[female_idx])
 
   actual_males <- tapply(Mating$n, Mating$Sire, sum)
   actual_females <- tapply(Mating$n, Mating$Dam, sum)
 
   if (is.null(actual_males)) {
-    actual_males <- setNames(numeric(0), character(0))
+    actual_males <- stats::setNames(numeric(0), character(0))
   }
   if (is.null(actual_females)) {
-    actual_females <- setNames(numeric(0), character(0))
+    actual_females <- stats::setNames(numeric(0), character(0))
   }
 
   check_counts <- function(expected_vec, actual_vec, label) {
@@ -187,7 +190,7 @@ validate_mating_consistency <- function(Candidate, Mating) {
                 aligned_actual[mismatches]),
         collapse = "; "
       )
-      stop(sprintf("❌ %s mating plan inconsistent with target offspring counts (%s).", label, details))
+      stop(sprintf("\u274C %s mating plan inconsistent with target offspring counts (%s).", label, details))
     }
   }
 
@@ -204,43 +207,44 @@ validate_mating_consistency <- function(Candidate, Mating) {
 #' @param desired_inbreeding_rate Target inbreeding rate
 #' @param num_offspring Number of offspring
 #' @return TRUE if valid, throws error if invalid
+#' @noRd
 validate_ocs_inputs <- function(candidates_df, kinship_matrix, ebv_index,
                                 desired_inbreeding_rate, num_offspring) {
   # Check candidates data
   if (is.null(candidates_df) || nrow(candidates_df) == 0) {
-    stop("❌ No candidates provided")
+    stop("\u274C No candidates provided")
   }
 
   required_cols <- c("id", "sex")
   missing_cols <- setdiff(required_cols, names(candidates_df))
   if (length(missing_cols) > 0) {
-    stop(paste("❌ Missing required columns in candidates:", paste(missing_cols, collapse = ", ")))
+    stop(paste("\u274C Missing required columns in candidates:", paste(missing_cols, collapse = ", ")))
   }
 
   # Check sex balance
   n_males <- sum(candidates_df$sex == "M")
   n_females <- sum(candidates_df$sex == "F")
   if (n_males == 0 || n_females == 0) {
-    stop("❌ Need both males and females for OCS analysis")
+    stop("\u274C Need both males and females for OCS analysis")
   }
 
   # Check kinship matrix
   if (is.null(kinship_matrix) || nrow(kinship_matrix) == 0) {
-    stop("❌ Kinship matrix is empty or invalid")
+    stop("\u274C Kinship matrix is empty or invalid")
   }
 
   # Check EBV indices
   if (is.null(ebv_index) || length(ebv_index) != nrow(candidates_df)) {
-    stop("❌ EBV indices must match number of candidates")
+    stop("\u274C EBV indices must match number of candidates")
   }
 
   # Check parameters
   if (desired_inbreeding_rate <= 0 || desired_inbreeding_rate > 1) {
-    stop("❌ Desired inbreeding rate must be between 0 and 1")
+    stop("\u274C Desired inbreeding rate must be between 0 and 1")
   }
 
   if (num_offspring <= 0 || num_offspring %% 1 != 0) {
-    stop("❌ Number of offspring must be a positive integer")
+    stop("\u274C Number of offspring must be a positive integer")
   }
 
   TRUE
@@ -251,6 +255,7 @@ validate_ocs_inputs <- function(candidates_df, kinship_matrix, ebv_index,
 #' @importFrom magrittr %>%
 #' @param results OCS results list
 #' @return Formatted results for UI display
+#' @noRd
 format_ocs_results <- function(results) {
   # Format candidate table
   candidate_table <- results$Candidate %>%
@@ -345,6 +350,7 @@ format_ocs_results <- function(results) {
 #' @param params OCS parameters used
 #' @param kinship_threshold Optional per-pair kinship threshold for filtering matings
 #' @return Workbook object ready for saving
+#' @noRd
 create_ocs_workbook <- function(results, params = NULL, kinship_threshold = NULL) {
   wb <- createWorkbook()
 

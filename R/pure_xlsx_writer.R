@@ -6,6 +6,7 @@
 #' Convert an integer column index to an Excel-style column label.
 #' @param index Positive integer column index (1-based).
 #' @return Column label (e.g. 1 -> "A", 28 -> "AB").
+#' @noRd
 excel_column_label <- function(index) {
   stopifnot(index >= 1)
   label <- ""
@@ -20,6 +21,7 @@ excel_column_label <- function(index) {
 #' Escape XML special characters.
 #' @param x Character vector.
 #' @return Escaped character vector safe for XML content.
+#' @noRd
 xml_escape <- function(x) {
   x <- gsub("&", "&amp;", x, fixed = TRUE)
   x <- gsub("<", "&lt;", x, fixed = TRUE)
@@ -31,6 +33,7 @@ xml_escape <- function(x) {
 
 #' Retrieve precomputed CRC32 lookup table.
 #' @return Integer vector of length 256 with CRC32 values.
+#' @noRd
 get_crc32_table <- local({
   table <- NULL
   function() {
@@ -57,6 +60,7 @@ get_crc32_table <- local({
 #' Compute CRC32 checksum for a raw vector.
 #' @param raw_vec Raw vector.
 #' @return Signed 32-bit integer representing CRC32.
+#' @noRd
 crc32_bytes <- function(raw_vec) {
   crc_table <- get_crc32_table()
   crc <- bitwNot(0L)
@@ -73,6 +77,7 @@ crc32_bytes <- function(raw_vec) {
 #' Convert POSIXct timestamp to DOS date/time components.
 #' @param timestamp POSIXct timestamp.
 #' @return List with `date` and `time` integer components.
+#' @noRd
 to_dos_datetime <- function(timestamp) {
   if (is.na(timestamp)) {
     timestamp <- Sys.time()
@@ -94,6 +99,7 @@ to_dos_datetime <- function(timestamp) {
 #' Write a 16-bit little-endian value.
 #' @param value Integer value (0-65535).
 #' @return Raw vector of length 2.
+#' @noRd
 write_le16 <- function(value) {
   value <- as.integer(value)
   if (value < 0) {
@@ -107,6 +113,7 @@ write_le16 <- function(value) {
 #' Write a 32-bit little-endian value.
 #' @param value Integer/double value (0-4294967295).
 #' @return Raw vector of length 4.
+#' @noRd
 write_le32 <- function(value) {
   value <- as.numeric(value)
   if (value < 0) {
@@ -125,6 +132,7 @@ write_le32 <- function(value) {
 #' @param output_file Destination ZIP file path.
 #' @param base_dir Directory containing files to archive.
 #' @param files Character vector of file paths relative to `base_dir`.
+#' @noRd
 write_zip_no_compress <- function(output_file, base_dir, files) {
   if (length(files) == 0) {
     stop("No files supplied to write_zip_no_compress().")
@@ -231,12 +239,11 @@ write_zip_no_compress <- function(output_file, base_dir, files) {
   invisible(output_file)
 }
 
-#' Create a ZIP archive without external dependencies (store method).
-#' @importFrom utils zip
-#' @param output_file Destination ZIP file path.
-#' @param base_dir Directory containing files to archive.
-#' @param files Character vector of file paths relative to `base_dir`.
-write_zip_no_compress <- function(output_file, base_dir, files) {
+#' Coerce sheet data to a plain data frame with factors as character.
+#' @param data Data frame, tibble, or atomic vector.
+#' @return Data frame.
+#' @noRd
+coerce_sheet_data <- function(data) {
   if (inherits(data, "tbl_df")) {
     data <- as.data.frame(data)
   } else if (is.vector(data) && !is.list(data)) {
@@ -260,6 +267,7 @@ write_zip_no_compress <- function(output_file, base_dir, files) {
 #' shared strings table.
 #' @param df Data frame.
 #' @return Character vector of strings (with duplicates).
+#' @noRd
 gather_sheet_strings <- function(df) {
   strings <- character()
 
@@ -292,6 +300,7 @@ gather_sheet_strings <- function(df) {
 #' @param df Data frame representing the sheet (headers included).
 #' @param strings_map Named integer vector mapping strings to indices.
 #' @return Character vector with XML lines.
+#' @noRd
 build_sheet_xml <- function(df, strings_map) {
   n_rows <- nrow(df)
   n_cols <- ncol(df)
@@ -371,6 +380,7 @@ build_sheet_xml <- function(df, strings_map) {
 #' Sanitize sheet names to comply with Excel restrictions.
 #' @param names Character vector of names.
 #' @return Safe, unique sheet names.
+#' @noRd
 sanitize_sheet_names <- function(names) {
   safe <- gsub("[\\\\/*:?\\n\\r\\t\\[\\]]", "_", names)
   safe[nchar(safe) == 0] <- "Sheet"
@@ -380,6 +390,7 @@ sanitize_sheet_names <- function(names) {
 
 #' Minimal styles XML content.
 #' @return Character vector of XML lines.
+#' @noRd
 styles_xml_content <- function() {
   c(
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
@@ -398,6 +409,7 @@ styles_xml_content <- function() {
 #' @param unique_strings Character vector of unique strings.
 #' @param total_count Total number of string occurrences in workbook.
 #' @return Character vector of XML lines.
+#' @noRd
 shared_strings_xml <- function(unique_strings, total_count) {
   unique_count <- length(unique_strings)
   header <- sprintf('<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="%d" uniqueCount="%d">',
@@ -414,8 +426,10 @@ shared_strings_xml <- function(unique_strings, total_count) {
   c(xml, '</sst>')
 }
 
-#' Minimal styles XML content.
+#' Generate xl/_rels/workbook.xml.rels content.
+#' @param sheet_files Character vector of worksheet filenames.
 #' @return Character vector of XML lines.
+#' @noRd
 workbook_rels_xml <- function(sheet_files) {
   rels <- c('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
             '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">')
@@ -433,8 +447,10 @@ workbook_rels_xml <- function(sheet_files) {
   rels
 }
 
-#' Minimal styles XML content.
+#' Generate xl/workbook.xml content.
+#' @param sheet_names Character vector of sheet names.
 #' @return Character vector of XML lines.
+#' @noRd
 workbook_xml <- function(sheet_names) {
   xml <- c('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
            '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">',
@@ -450,6 +466,7 @@ workbook_xml <- function(sheet_names) {
 #' Generate [Content_Types].xml content.
 #' @param sheet_files Character vector of worksheet filenames.
 #' @return Character vector of XML lines.
+#' @noRd
 content_types_xml <- function(sheet_files) {
   xml <- c('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">',
@@ -468,9 +485,11 @@ content_types_xml <- function(sheet_files) {
   c(xml, '</Types>')
 }
 
-#' Generate [Content_Types].xml content.
-#' @param sheet_files Character vector of worksheet filenames.
+#' Generate docProps/core.xml content.
+#' @param creator Author name stored in the workbook properties.
+#' @param timestamp Creation time as an ISO 8601 (UTC) string.
 #' @return Character vector of XML lines.
+#' @noRd
 core_props_xml <- function(creator, timestamp) {
   c(
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
@@ -483,9 +502,10 @@ core_props_xml <- function(creator, timestamp) {
   )
 }
 
-#' Generate [Content_Types].xml content.
-#' @param sheet_files Character vector of worksheet filenames.
+#' Generate docProps/app.xml content.
+#' @param sheet_names Character vector of sheet names.
 #' @return Character vector of XML lines.
+#' @noRd
 app_props_xml <- function(sheet_names) {
   sheet_count <- length(sheet_names)
   titles <- paste(sprintf('<vt:lpstr>%s</vt:lpstr>', xml_escape(sheet_names)), collapse = '')
@@ -509,9 +529,9 @@ app_props_xml <- function(sheet_names) {
   )
 }
 
-#' Generate [Content_Types].xml content.
-#' @param sheet_files Character vector of worksheet filenames.
+#' Generate _rels/.rels content.
 #' @return Character vector of XML lines.
+#' @noRd
 root_relationships_xml <- function() {
   c(
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
@@ -523,9 +543,12 @@ root_relationships_xml <- function() {
   )
 }
 
-#' Generate [Content_Types].xml content.
-#' @param sheet_files Character vector of worksheet filenames.
-#' @return Character vector of XML lines.
+#' Write a multi-sheet XLSX workbook without external packages.
+#' @param file Destination path for the `.xlsx` file.
+#' @param sheets Named list of data frames; names become sheet names.
+#' @param creator Author name stored in the workbook properties.
+#' @return Invisibly returns `file`.
+#' @noRd
 write_xlsx_pure <- function(file, sheets, creator = "AlloMate") {
   if (is.null(names(sheets)) || any(names(sheets) == "")) {
     stop("All sheets must be named for write_xlsx_pure().")
@@ -543,9 +566,9 @@ write_xlsx_pure <- function(file, sheets, creator = "AlloMate") {
   string_count <- length(string_pool)
 
   if (length(unique_strings) > 0) {
-    strings_map <- setNames(seq_along(unique_strings) - 1L, unique_strings)
+    strings_map <- stats::setNames(seq_along(unique_strings) - 1L, unique_strings)
   } else {
-    strings_map <- setNames(integer(), character())
+    strings_map <- stats::setNames(integer(), character())
   }
 
   timestamp <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
@@ -659,6 +682,7 @@ write_xlsx_pure <- function(file, sheets, creator = "AlloMate") {
 #' @param sheets Named list of data frames; names become sheet (tab) names, in order.
 #' @param active_sheet Name of the sheet to open on. Defaults to the first sheet.
 #' @return Invisibly returns `file`.
+#' @noRd
 save_xlsx_with_fallback <- function(file, sheets, active_sheet = names(sheets)[1]) {
   if (is.null(names(sheets)) || any(names(sheets) == "")) {
     stop("All sheets must be named for save_xlsx_with_fallback().")

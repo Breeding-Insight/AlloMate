@@ -12,10 +12,11 @@
 #' @param quiet Logical, suppress messages if TRUE
 #' 
 #' @return Object of class 'custom_candes'
+#' @noRd
 custom_candes <- function(phen, pKin, quiet = FALSE) {
   # Validate inputs
   if(!all(c("Indiv", "Sex", "BV", "isCandidate") %in% names(phen))) {
-    stop("❌ phen must contain columns: Indiv, Sex, BV, isCandidate")
+    stop("\u274C phen must contain columns: Indiv, Sex, BV, isCandidate")
   }
   
   # Extract candidates only
@@ -23,7 +24,7 @@ custom_candes <- function(phen, pKin, quiet = FALSE) {
   
   # Calculate current population parameters
   mean_bv <- mean(candidates$BV, na.rm = TRUE)
-  var_bv <- var(candidates$BV, na.rm = TRUE)
+  var_bv <- stats::var(candidates$BV, na.rm = TRUE)
   
   # Structure the data
   cand_obj <- list(
@@ -59,11 +60,12 @@ custom_candes <- function(phen, pKin, quiet = FALSE) {
 #' @param con List containing constraints
 #' @param quiet Logical, suppress messages if TRUE
 #' @return Object of class 'custom_opticont'
+#' @noRd
 custom_opticont <- function(method, cand, con, quiet = FALSE) {
   target_trait <- substr(method, 5, nchar(method))
 
   if (target_trait != "BV") {
-    stop("❌ Currently only BV optimization is supported")
+    stop("\u274C Currently only BV optimization is supported")
   }
 
   if (!quiet) {
@@ -129,7 +131,7 @@ custom_opticont <- function(method, cand, con, quiet = FALSE) {
         if (length(female_idx) > 0) female_col[female_idx] <- 1
 
         if (sum(male_col) == 0 || sum(female_col) == 0) {
-          stop("❌ Need at least one male and one female among candidates to enforce sex-balance constraints.")
+          stop("\u274C Need at least one male and one female among candidates to enforce sex-balance constraints.")
         }
 
         Amat <- cbind(male_col, female_col, diag(1, n))
@@ -212,7 +214,7 @@ custom_opticont <- function(method, cand, con, quiet = FALSE) {
     class(result) <- "custom_opticont"
     return(result)
   }, error = function(e) {
-    stop(paste("❌ Optimization failed:", e$message))
+    stop(paste("\u274C Optimization failed:", e$message))
   })
 }
 
@@ -222,9 +224,10 @@ custom_opticont <- function(method, cand, con, quiet = FALSE) {
 #' @param Candidate Data frame with columns Indiv, Sex, oc, optionally BV
 #' @param N Total number of offspring
 #' @return Data frame with Indiv and nOff
+#' @noRd
 custom_noffspring <- function(Candidate, N) {
   if(!all(c("Indiv", "Sex", "oc") %in% names(Candidate))) {
-    stop("❌ Candidate must contain columns: Indiv, Sex, oc")
+    stop("\u274C Candidate must contain columns: Indiv, Sex, oc")
   }
 
   has_bv <- "BV" %in% names(Candidate)
@@ -291,6 +294,7 @@ custom_noffspring <- function(Candidate, N) {
 #' @param max_pair_kinship Optional numeric threshold
 #' @param quiet Logical, suppress messages if TRUE
 #' @return Data frame of matings with Sire, Dam, n, Kin
+#' @noRd
 custom_matings <- function(Candidate, Kin, max_pair_kinship = NULL, quiet = FALSE) {
   active_candidates <- Candidate %>% filter(n > 0)
 
@@ -298,7 +302,7 @@ custom_matings <- function(Candidate, Kin, max_pair_kinship = NULL, quiet = FALS
   females <- active_candidates %>% filter(Sex == "female")
 
   if (nrow(males) == 0 || nrow(females) == 0) {
-    stop("❌ Need at least one male and one female with n > 0")
+    stop("\u274C Need at least one male and one female with n > 0")
   }
 
   male_ids <- males$Indiv
@@ -313,13 +317,13 @@ custom_matings <- function(Candidate, Kin, max_pair_kinship = NULL, quiet = FALS
   allowed_mask <- !is.na(costs)
   finite_costs <- costs[allowed_mask]
   if (length(finite_costs) == 0) {
-    stop("❌ Kinship matrix does not contain any finite male/female pairings.")
+    stop("\u274C Kinship matrix does not contain any finite male/female pairings.")
   }
 
   enforce_threshold <- function() {
     stop(
       sprintf(
-        "❌ Unable to find a mating plan where every pair has kinship < %.4f. Try increasing the per-pair limit or reducing offspring.",
+        "\u274C Unable to find a mating plan where every pair has kinship < %.4f. Try increasing the per-pair limit or reducing offspring.",
         max_pair_kinship
       )
     )
@@ -354,7 +358,7 @@ custom_matings <- function(Candidate, Kin, max_pair_kinship = NULL, quiet = FALS
     pairs <- pairs[pairs$allowed, , drop = FALSE]
     if (nrow(pairs) == 0) {
       if (!is.null(max_pair_kinship)) enforce_threshold()
-      stop("❌ No feasible mating pairs available.")
+      stop("\u274C No feasible mating pairs available.")
     }
     pairs$cost <- costs[cbind(pairs$m, pairs$f)]
     pairs <- pairs[order(pairs$cost, pairs$m, pairs$f), , drop = FALSE]
@@ -379,12 +383,12 @@ custom_matings <- function(Candidate, Kin, max_pair_kinship = NULL, quiet = FALS
       if (!is.null(max_pair_kinship)) {
         enforce_threshold()
       }
-      stop("❌ Greedy mating allocation incomplete. Check supply/demand consistency.")
+      stop("\u274C Greedy mating allocation incomplete. Check supply/demand consistency.")
     }
 
     idx <- which(X > 0, arr.ind = TRUE)
     if (nrow(idx) == 0) {
-      stop("❌ No mating assignments produced.")
+      stop("\u274C No mating assignments produced.")
     }
 
     matings_df <- tibble(
@@ -467,7 +471,7 @@ custom_matings <- function(Candidate, Kin, max_pair_kinship = NULL, quiet = FALS
 
   if (is.null(sol) || is.null(sol$status) || sol$status != 0) {
     if (!quiet && !is.null(sol) && !is.null(sol$status) && sol$status != 0) {
-      cat("lpSolve returned non-zero status:", sol$status, "→ fallback to greedy mating.\n")
+      cat("lpSolve returned non-zero status:", sol$status, "\u2192 fallback to greedy mating.\n")
     }
     return(run_greedy("Greedy allocation (lpSolve failure fallback)"))
   }

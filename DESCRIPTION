@@ -1,5 +1,5 @@
 Package: AlloMate
-Title: Genetic Mate Allocation and Breeding Optimization Shiny App
+Title: Genetic Mate Allocation and Breeding Optimization 'shiny' App
 Version: 2.2.0
 Authors@R: c(
   person("Josue",                 "Chinchilla-Vargas",
@@ -10,9 +10,21 @@ Authors@R: c(
   person(c("Cristiane", "H."),    "Taniguti",
          role = "aut"),
   person(c("Alexander", "H."),    "Sandercock",
-         role = "aut"))
-Description: AlloMate is a Shiny web application developed by the Breeding Insight team to support genetic mate allocation and breeding optimization. The app integrates pedigree-based kinship, estimated breeding values (EBVs), and Optimum Contribution Selection (OCS) to help breeding programs balance genetic gain while controlling inbreeding.
+         role = "aut"),
+  person("University of Florida",
+         role = "cph",
+         comment = "Breeding Insight"))
+Description: A 'shiny' web application developed by the Breeding Insight
+    team to support genetic mate allocation and breeding optimization. The
+    app integrates pedigree-based kinship, estimated breeding values (EBVs),
+    and Optimum Contribution Selection (OCS) to help breeding programs
+    balance genetic gain while controlling inbreeding. The app can also
+    build pedigree (A), genomic (G) and single-step (H) relationship
+    matrices with the 'AGHmatrix' package. For more details about OCS, see
+    Meuwissen (1997) <doi:10.2527/1997.754934x>.
 License: Apache License (>= 2)
+URL: https://github.com/Breeding-Insight/AlloMate
+BugReports: https://github.com/Breeding-Insight/AlloMate/issues
 Imports: 
     bs4Dash,
     config,
@@ -33,10 +45,10 @@ Imports:
     tidyr,
     quadprog
 Encoding: UTF-8
-LazyData: true
+Language: en-US
 Suggests:
     testthat (>= 3.0.0),
     kinship2,
     AGHmatrix
 Config/testthat/edition: 3
-Config/roxygen2/version: 8.0.0
+Config/roxygen2/version: 8.1.1

@@ -33,9 +33,9 @@ mod_matrix_builder_ui <- function(id) {
           shiny::selectInput(
             ns("matrix_type"), "Matrix type",
             choices = c(
-              "A — Pedigree-based"                 = "A",
-              "G — Genomic"                          = "G",
-              "H — Combined (pedigree + genomic)"    = "H"
+              "A \u2014 Pedigree-based"                 = "A",
+              "G \u2014 Genomic"                          = "G",
+              "H \u2014 Combined (pedigree + genomic)"    = "H"
             ),
             selected = "A"
           ),
@@ -81,7 +81,7 @@ mod_matrix_builder_ui <- function(id) {
           ),
           shiny::p(
             "Downloaded matrices can be uploaded directly in Mate Allocation via
-            “Upload precomputed matrix (A/G/H)”.",
+            \u201CUpload precomputed matrix (A/G/H)\u201D.",
             style = "color: #6c757d; font-size: 11px; margin-top: 8px;"
           ),
           shiny::hr(),
@@ -108,7 +108,7 @@ mod_matrix_builder_ui <- function(id) {
           shiny::uiOutput(ns("matrix_summary")),
           shiny::hr(),
           shiny::p(
-            "Preview shows up to the first 25 × 25 individuals.",
+            "Preview shows up to the first 25 \u00D7 25 individuals.",
             style = "color: #6c757d; font-size: 12px;"
           ),
           DT::DTOutput(ns("matrix_preview"))
@@ -124,10 +124,10 @@ mod_matrix_builder_ui <- function(id) {
           shiny::HTML('
             <ul>
               <li>This tool builds a pedigree-based (A), genomic (G), or combined (H) relationship matrix for use in Mate Allocation.</li>
-              <li><strong>Step 1:</strong> Choose a <strong>matrix type</strong> — A, G, or H.</li>
-              <li><strong>Step 2:</strong> Upload the required file(s) — a <strong>pedigree file</strong> (.txt or .csv) for A or H, and/or a <strong>marker/dosage file</strong> (.csv or .txt) for G or H (ID column plus one column per marker, coded 0/1/2 for diploids).</li>
+              <li><strong>Step 1:</strong> Choose a <strong>matrix type</strong> \u2014 A, G, or H.</li>
+              <li><strong>Step 2:</strong> Upload the required file(s) \u2014 a <strong>pedigree file</strong> (.txt or .csv) for A or H, and/or a <strong>marker/dosage file</strong> (.csv or .txt) for G or H (ID column plus one column per marker, coded 0/1/2 for diploids).</li>
               <li><strong>Step 3:</strong> Set the <strong>ploidy</strong> and, if relevant, the G/H method, then click <strong>Build Matrix</strong>.</li>
-              <li><strong>Step 4:</strong> Review the <strong>preview and summary</strong> — dimensions, mean diagonal/off-diagonal, and value range.</li>
+              <li><strong>Step 4:</strong> Review the <strong>preview and summary</strong> \u2014 dimensions, mean diagonal/off-diagonal, and value range.</li>
               <li><strong>Step 5:</strong> <strong>Download the matrix</strong> as a CSV and upload it in Mate Allocation via the <strong>Upload precomputed matrix (A/G/H)</strong> option.</li>
             </ul>
           ')
@@ -244,7 +244,7 @@ mod_matrix_builder_server <- function(id, parent_session = NULL) {
       shiny::tags$ul(
         style = "font-size: 13px;",
         shiny::tags$li(sprintf("Individuals: %d", nrow(mat))),
-        shiny::tags$li(sprintf("Mean diagonal (relationship scale, ≈ 1+F): %.3f", mean(diag_vals, na.rm = TRUE))),
+        shiny::tags$li(sprintf("Mean diagonal (relationship scale, \u2248 1+F): %.3f", mean(diag_vals, na.rm = TRUE))),
         shiny::tags$li(sprintf("Mean off-diagonal: %.3f", mean(offdiag, na.rm = TRUE))),
         shiny::tags$li(sprintf("Range: %.3f to %.3f", min(mat, na.rm = TRUE), max(mat, na.rm = TRUE)))
       )
@@ -272,7 +272,7 @@ mod_matrix_builder_server <- function(id, parent_session = NULL) {
     shiny::observeEvent(input$help_btn, {
       shiny::showModal(
         shiny::modalDialog(
-          title     = shiny::tagList(shiny::icon("circle-question"), " Matrix Builder — Help"),
+          title     = shiny::tagList(shiny::icon("circle-question"), " Matrix Builder \u2014 Help"),
           size      = "l",
           easyClose = TRUE,
           footer    = shiny::modalButton("Close"),

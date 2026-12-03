@@ -25,7 +25,7 @@ help_content_matrix_builder <- function(collapse_fn = NULL, id_prefix = "") {
       "Matrix Builder computes a pedigree-based (A), genomic (G), or combined
       single-step (H) relationship matrix using the AGHmatrix package. Build a
       matrix here, download it as a CSV, then upload it in Mate Allocation via
-      “Upload precomputed matrix (A/G/H)” to use it for kinship-aware
+      \u201CUpload precomputed matrix (A/G/H)\u201D to use it for kinship-aware
       selection and OCS.",
       style = "font-size: 13px;"
     ),
@@ -35,9 +35,9 @@ help_content_matrix_builder <- function(collapse_fn = NULL, id_prefix = "") {
               style = "font-weight: bold;"),
     shiny::tags$ol(
       style = "font-size: 13px;",
-      shiny::tags$li(shiny::HTML("<strong>Choose a matrix type</strong> — A, G, or H.")),
+      shiny::tags$li(shiny::HTML("<strong>Choose a matrix type</strong> \u2014 A, G, or H.")),
       shiny::tags$li(shiny::HTML(
-        "<strong>Upload the required file(s)</strong> — a pedigree for A or H, a
+        "<strong>Upload the required file(s)</strong> \u2014 a pedigree for A or H, a
         marker/dosage file for G or H."
       )),
       shiny::tags$li(shiny::HTML(
@@ -45,12 +45,12 @@ help_content_matrix_builder <- function(collapse_fn = NULL, id_prefix = "") {
         <em>Build Matrix</em>."
       )),
       shiny::tags$li(shiny::HTML(
-        "<strong>Review the preview and summary</strong> — dimensions, mean
+        "<strong>Review the preview and summary</strong> \u2014 dimensions, mean
         diagonal/off-diagonal, and value range."
       )),
       shiny::tags$li(shiny::HTML(
         "<strong>Download the matrix</strong> as a CSV and upload it in Mate
-        Allocation's “Upload precomputed matrix” option."
+        Allocation's \u201CUpload precomputed matrix\u201D option."
       ))
     ),
     shiny::hr(style = "margin: 8px 0;"),
@@ -115,7 +115,7 @@ help_content_matrix_builder <- function(collapse_fn = NULL, id_prefix = "") {
     collapse_fn(
       panel_id     = pid("mb_help_a"),
       icon_name    = "sitemap",
-      label        = "A — Pedigree-based relationship matrix",
+      label        = "A \u2014 Pedigree-based relationship matrix",
       body_content = shiny::p(
         "Expected additive relationship from pedigree alone (AGHmatrix::Amatrix). Diagonal
         approx. 1 + F, where F is the inbreeding coefficient.",
@@ -125,7 +125,7 @@ help_content_matrix_builder <- function(collapse_fn = NULL, id_prefix = "") {
     collapse_fn(
       panel_id     = pid("mb_help_g"),
       icon_name    = "dna",
-      label        = "G — Genomic relationship matrix",
+      label        = "G \u2014 Genomic relationship matrix",
       body_content = shiny::p(
         "Realized relationship estimated from marker genotypes (AGHmatrix::Gmatrix,
         VanRaden method by default). Captures Mendelian sampling that pedigree alone cannot.",
@@ -135,7 +135,7 @@ help_content_matrix_builder <- function(collapse_fn = NULL, id_prefix = "") {
     collapse_fn(
       panel_id     = pid("mb_help_h"),
       icon_name    = "layer-group",
-      label        = "H — Combined single-step matrix",
+      label        = "H \u2014 Combined single-step matrix",
       body_content = shiny::p(
         "Blends the pedigree-based A matrix with the genomic G matrix (AGHmatrix::Hmatrix),
         so genotyped and non-genotyped individuals can be evaluated together. Requires both
@@ -150,8 +150,8 @@ help_content_matrix_builder <- function(collapse_fn = NULL, id_prefix = "") {
       body_content = shiny::p(
         "Matrix Builder outputs relationship-scale matrices (diagonal approx. 1 + F), matching
         AGHmatrix's convention. When uploading a downloaded matrix in Mate Allocation, leave
-        “Values are already kinship coefficients” unchecked so it is automatically
-        halved to the kinship scale (approx. 0.5 × (1 + F)) used by OCS.",
+        \u201CValues are already kinship coefficients\u201D unchecked so it is automatically
+        halved to the kinship scale (approx. 0.5 \u00D7 (1 + F)) used by OCS.",
         style = "font-size: 13px; margin: 0;"
       )
     ),

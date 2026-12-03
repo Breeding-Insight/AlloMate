@@ -76,21 +76,21 @@ app_ui <- function(request) {
         )
       ),
       footer = bs4Dash::dashboardFooter(
-        left = div(
+        left = shiny::div(
           style = "display: flex; align-items: center; height: 100%;",
           sprintf("v%s", as.character(utils::packageVersion("AlloMate")))
         ),
-        right = div(
+        right = shiny::div(
           style = "display: flex; align-items: center;",
-          div(
+          shiny::div(
             style = "display: flex; flex-direction: column; margin-right: 15px; text-align: right;",
-            div("2026 Breeding Insight"),
-            div("Funded by USDA through UF|IFAS")
+            shiny::div("2026 Breeding Insight"),
+            shiny::div("Funded by USDA through UF|IFAS")
           ),
-          div(
+          shiny::div(
             style = "margin-right: 15px;",
-            a(
-              img(src = "www/logos.png", height = "45px")
+            shiny::a(
+              shiny::img(src = "www/logos.png", height = "45px")
             )
           )
         )

@@ -6,6 +6,7 @@
 #' @importFrom golem add_resource_path
 #' @importFrom shiny tags
 #' @return Shiny tags for inclusion in the UI
+#' @noRd
 golem_add_external_resources <- function() {
 
   # Map the 'www' URL in the app to the package folder

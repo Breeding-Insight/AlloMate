@@ -8,6 +8,7 @@
 #' @param sex vector of sex values
 #' @param missid missing id value
 #' @return data.frame
+#' @noRd
 fallback_fixParents <- function(id, male_parent, female_parent, sex, missid = "0") {
   data.frame(id = id, dadid = male_parent, momid = female_parent, sex = sex, stringsAsFactors = FALSE)
 }
@@ -19,6 +20,7 @@ fallback_fixParents <- function(id, male_parent, female_parent, sex, missid = "0
 #' @param sex sex
 #' @param missid missing id
 #' @return list
+#' @noRd
 fallback_pedigree <- function(id, dadid, momid, sex, missid = "0") {
   list(id = id, dadid = dadid, momid = momid, sex = sex)
 }
@@ -26,6 +28,7 @@ fallback_pedigree <- function(id, dadid, momid, sex, missid = "0") {
 #' Fallback kinship
 #' @param ped pedigree list
 #' @return matrix
+#' @noRd
 fallback_kinship <- function(ped) {
   n <- length(ped$id)
   matrix(0.5, n, n, dimnames = list(ped$id, ped$id))
@@ -35,6 +38,7 @@ fallback_kinship <- function(ped) {
 #' @param file Uploaded Shiny file object or file path
 #' @param file_type Type of file for error messages
 #' @return data.frame
+#' @noRd
 read_uploaded_table <- function(file, file_type = "file") {
   path <- if (is.character(file)) file else file$datapath
   name <- if (is.character(file)) basename(file) else file$name
@@ -145,6 +149,7 @@ read_uploaded_table <- function(file, file_type = "file") {
 #' @importFrom dplyr filter pull
 #' @param file file input
 #' @return list
+#' @noRd
 read_candidates <- function(file) {
   df <- read_uploaded_table(file, file_type = "CANDIDATES")
   names(df) <- tolower(names(df))
@@ -171,6 +176,7 @@ read_candidates <- function(file) {
 #' @importFrom stats na.omit
 #' @param return_stats whether to return stats
 #' @return cleaned pedigree
+#' @noRd
 clean_pedigree <- function(ped, return_stats = FALSE) {
   kinship2_available <- requireNamespace("kinship2", quietly = TRUE)
   
@@ -271,6 +277,7 @@ clean_pedigree <- function(ped, return_stats = FALSE) {
 #' @param males males
 #' @param females females
 #' @return list
+#' @noRd
 compute_kinship_matrix <- function(ped, males, females) {
   kinship2_available <- requireNamespace("kinship2", quietly = TRUE)
   kinship_matrix <- if (exists("kinship2_available") && kinship2_available) kinship2::kinship(ped) else fallback_kinship(ped)
@@ -289,6 +296,7 @@ compute_kinship_matrix <- function(ped, males, females) {
 #' @param males male candidate ids
 #' @param females female candidate ids
 #' @return list
+#' @noRd
 summarize_kinship_matrix <- function(kinship_matrix, males, females) {
   # Restrict to candidates actually present in the kinship matrix. A candidate id
   # missing from the matrix would otherwise trigger "subscript out of bounds"
@@ -298,10 +306,10 @@ summarize_kinship_matrix <- function(kinship_matrix, males, females) {
   kin_mat_sel    <- kinship_matrix[males, females, drop = FALSE]
   kin_quads      <- tibble(
     Data = "Kinship",
-    Q25  = quantile(kin_mat_sel, 0.25),
-    Q50  = quantile(kin_mat_sel, 0.50),
-    Q75  = quantile(kin_mat_sel, 0.75),
-    Q100 = quantile(kin_mat_sel, 1.00)
+    Q25  = stats::quantile(kin_mat_sel, 0.25),
+    Q50  = stats::quantile(kin_mat_sel, 0.50),
+    Q75  = stats::quantile(kin_mat_sel, 0.75),
+    Q100 = stats::quantile(kin_mat_sel, 1.00)
   ) %>% column_to_rownames("Data")
   kinship_results <- as_tibble(kin_mat_sel, rownames = "Male") %>%
     pivot_longer(-Male, names_to = "Female", values_to = "Kinship")
@@ -317,6 +325,7 @@ summarize_kinship_matrix <- function(kinship_matrix, males, females) {
 #' @param input shiny input
 #' @param prefix prefix
 #' @return list
+#' @noRd
 process_ebvs <- function(trait_counter, input, prefix = "") {
   ebv_inputs <- list()
   for (i in seq_len(trait_counter)) {
@@ -336,7 +345,7 @@ process_ebvs <- function(trait_counter, input, prefix = "") {
     ebv_dfs      <- ebv_inputs[seq(1, length(ebv_inputs), by = 2)]
     ebv_dfs      <- imap(ebv_dfs, ~ rename(.x, !!paste0("EBV.", .y) := EBV))
     joint_ebvs   <- reduce(ebv_dfs, full_join, by = "ID") %>%
-      mutate(across(starts_with("EBV."), ~ replace_na(.x, 0)))
+      mutate(across(dplyr::starts_with("EBV."), ~ replace_na(.x, 0)))
     list(joint_ebvs = joint_ebvs, rel_weights = rel_weights, weight_total = weight_total)
   } else NULL
 }
@@ -345,6 +354,7 @@ process_ebvs <- function(trait_counter, input, prefix = "") {
 #' @param joint_ebvs df
 #' @param rel_weights weights
 #' @return df
+#' @noRd
 calculate_index <- function(joint_ebvs, rel_weights) {
   ebv_cols <- grep("^EBV\\.", names(joint_ebvs))
   joint_ebvs[ebv_cols] <- lapply(joint_ebvs[ebv_cols], as.numeric)
@@ -356,6 +366,7 @@ calculate_index <- function(joint_ebvs, rel_weights) {
 #' @param ids ids
 #' @param limit limit
 #' @return string
+#' @noRd
 format_id_list <- function(ids, limit = 4) {
   ids <- unique(ids)
   ids <- ids[!is.na(ids) & ids != ""]

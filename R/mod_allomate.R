@@ -66,14 +66,14 @@ mod_allomate_ui <- function(id) {
             ),
             shiny::checkboxInput(
               ns("matrix_is_kinship"),
-              "Values are already kinship coefficients (½ scale)",
+              "Values are already kinship coefficients (\u00BD scale)",
               value = FALSE
             ),
             shiny::p(
               shiny::HTML(
                 "Leave unchecked for a standard A/G/H relationship matrix
-                (diagonal ≈ 1+F), e.g. from the <strong>Matrix Builder</strong> tab.
-                Check this box if the diagonal is already on the kinship (½) scale."
+                (diagonal \u2248 1+F), e.g. from the <strong>Matrix Builder</strong> tab.
+                Check this box if the diagonal is already on the kinship (\u00BD) scale."
               ),
               style = "color: #6c757d; font-size: 11px; margin-top: 6px;"
             )
@@ -258,7 +258,7 @@ mod_allomate_ui <- function(id) {
             <ul>
               <li>This tool performs mate selection and optimum contribution selection (OCS) for breeding programs.</li>
               <li><strong>Step 1:</strong> Upload your <strong>candidate list</strong> (.csv or .txt) with columns: <code>id</code>, <code>sex</code>.</li>
-              <li><strong>Step 2:</strong> Upload your <strong>pedigree file</strong> (.txt) with columns: <code>id</code>, <code>male_parent</code>, <code>female_parent</code> — or switch the relationship matrix source to upload a precomputed A, G, or H matrix built in the <strong>Matrix Builder</strong> tab (G and H matrices additionally require a marker/dosage genotype file: an ID column plus one column per marker, coded 0/1/2 for diploids).</li>
+              <li><strong>Step 2:</strong> Upload your <strong>pedigree file</strong> (.txt) with columns: <code>id</code>, <code>male_parent</code>, <code>female_parent</code> \u2014 or switch the relationship matrix source to upload a precomputed A, G, or H matrix built in the <strong>Matrix Builder</strong> tab (G and H matrices additionally require a marker/dosage genotype file: an ID column plus one column per marker, coded 0/1/2 for diploids).</li>
               <li><strong>Step 3:</strong> Optionally adjust the <strong>kinship threshold</strong> to restrict inbred crosses.</li>
               <li><strong>Step 4:</strong> Upload <strong>trait EBV files</strong> and assign weights. Weights must sum to 1.</li>
               <li><strong>Step 5:</strong> Configure OCS parameters and click <strong>Run OCS</strong>.</li>
@@ -412,8 +412,8 @@ mod_allomate_server <- function(id, parent_session) {
             DT::datatable(kinship_res$quads,
                           options = list(ordering = FALSE, dom = "t"), rownames = TRUE) %>%
               DT::formatStyle(colnames(kinship_res$quads),
-                              styleEqual(kinship_res$quads[1, ],
-                                         c("lightgreen", "yellow", "orange", "coral")))
+                              DT::styleEqual(kinship_res$quads[1, ],
+                                             c("lightgreen", "yellow", "orange", "coral")))
           })
           # Always compute so it can populate the maximized dashboard header even
           # if the Kinship and EBV tab has not been opened.
@@ -581,7 +581,7 @@ mod_allomate_server <- function(id, parent_session) {
         dt <- DT::datatable(filt_results_table, rownames = TRUE)
         if (valid_pairs && nrow(filt_results_table) > 0) {
           dt <- dt %>%
-            DT::formatStyle("EBV", styleInterval(
+            DT::formatStyle("EBV", DT::styleInterval(
               unlist(ebv_quads[1, c("Q25", "Q50", "Q75")]),
               c("coral", "orange", "yellow", "lightgreen")
             ))
@@ -697,15 +697,15 @@ mod_allomate_server <- function(id, parent_session) {
           "6. Parameters - Analysis parameters used", "",
           "Generated on:", as.character(Sys.Date())
         )
-        write.table(data.frame(Text = readme_text, stringsAsFactors = FALSE),
-                    file.path(tmp_dir, "README.tsv"), sep = "\t", row.names = FALSE, quote = FALSE)
+        utils::write.table(data.frame(Text = readme_text, stringsAsFactors = FALSE),
+                           file.path(tmp_dir, "README.tsv"), sep = "\t", row.names = FALSE, quote = FALSE)
 
         # Filtered results and EBV matrix
         ebv_results <- ebv_results_reactive()
         if (!is.null(ebv_results)) {
-          write.table(as.data.frame(ebv_results$filt_results_table),
-                      file.path(tmp_dir, "Filtered_Results.tsv"),
-                      sep = "\t", row.names = FALSE, quote = FALSE)
+          utils::write.table(as.data.frame(ebv_results$filt_results_table),
+                             file.path(tmp_dir, "Filtered_Results.tsv"),
+                             sep = "\t", row.names = FALSE, quote = FALSE)
 
           m_ids       <- unique(ebv_results$full_results$Male)
           f_ids       <- unique(ebv_results$full_results$Female)
@@ -721,26 +721,26 @@ mod_allomate_server <- function(id, parent_session) {
           }
           ebv_matrix_df <- data.frame(Male = rownames(mat_for_csv), mat_for_csv,
                                       check.names = FALSE, stringsAsFactors = FALSE)
-          write.table(ebv_matrix_df, file.path(tmp_dir, "EBV_Matrix.tsv"),
-                      sep = "\t", row.names = FALSE, quote = FALSE, na = "")
+          utils::write.table(ebv_matrix_df, file.path(tmp_dir, "EBV_Matrix.tsv"),
+                             sep = "\t", row.names = FALSE, quote = FALSE, na = "")
         }
 
         # OCS results
         if (!is.null(ocs_results_reactive())) {
           formatted_results <- tryCatch(format_ocs_results(ocs_results_reactive()), error = function(e) NULL)
           if (!is.null(formatted_results)) {
-            write.table(as.data.frame(formatted_results$candidate_table),
-                        file.path(tmp_dir, "OCS_Candidates.tsv"),
-                        sep = "\t", row.names = FALSE, quote = FALSE)
-            write.table(as.data.frame(formatted_results$mating_table),
-                        file.path(tmp_dir, "Mating_Plan.tsv"),
-                        sep = "\t", row.names = FALSE, quote = FALSE)
+            utils::write.table(as.data.frame(formatted_results$candidate_table),
+                               file.path(tmp_dir, "OCS_Candidates.tsv"),
+                               sep = "\t", row.names = FALSE, quote = FALSE)
+            utils::write.table(as.data.frame(formatted_results$mating_table),
+                               file.path(tmp_dir, "Mating_Plan.tsv"),
+                               sep = "\t", row.names = FALSE, quote = FALSE)
           }
         }
 
         # Parameters
         achieved_kinship <- ocs_results_reactive()$kinship$achieved
-        write.table(
+        utils::write.table(
           data.frame(
             Parameter = c("Analysis Date", "Kinship Threshold", "Desired Inbreeding Rate", "Achieved Mean Kinship (OCS)",
                           "Number of Offspring", "Random Seed"),
@@ -1061,7 +1061,7 @@ mod_allomate_server <- function(id, parent_session) {
     shiny::observeEvent(input$help_btn, {
       shiny::showModal(
         shiny::modalDialog(
-          title     = shiny::tagList(shiny::icon("circle-question"), " AlloMate — Help"),
+          title     = shiny::tagList(shiny::icon("circle-question"), " AlloMate \u2014 Help"),
           size      = "l",
           easyClose = TRUE,
           footer    = shiny::modalButton("Close"),

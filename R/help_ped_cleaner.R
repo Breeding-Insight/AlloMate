@@ -76,7 +76,7 @@ help_content_ped_cleaner <- function(collapse_fn = NULL, id_prefix = "") {
               style = "font-weight: bold;"),
     shiny::p(
       "The Pedigree Cleaner automatically detects and corrects common pedigree issues.
-      Problems are fixed in place — the corrected pedigree and per-issue reports
+      Problems are fixed in place \u2014 the corrected pedigree and per-issue reports
       are bundled into a single zip file for download.",
       style = "font-size: 13px;"
     ),
@@ -91,7 +91,7 @@ help_content_ped_cleaner <- function(collapse_fn = NULL, id_prefix = "") {
         "<strong>Upload</strong> a tab-separated <code>.txt</code>, <code>.tsv</code>, or <code>.csv</code>
         file with three columns: <code>id</code>, <code>male_parent</code>, <code>female_parent</code>."
       )),
-      shiny::tags$li(shiny::HTML("<strong>Run Pedigree Check</strong> — scans for all five issue types below.")),
+      shiny::tags$li(shiny::HTML("<strong>Run Pedigree Check</strong> \u2014 scans for all five issue types below.")),
       shiny::tags$li(shiny::HTML("<strong>Review</strong> the summary banner and expandable result tables.")),
       shiny::tags$li(shiny::HTML("<strong>Export</strong> the corrected pedigree and reports as a <code>.zip</code> file."))
     ),
@@ -99,7 +99,7 @@ help_content_ped_cleaner <- function(collapse_fn = NULL, id_prefix = "") {
     
     # ── Issue Types ──────────────────────────────────────────────────
     shiny::h6(
-      shiny::tagList(shiny::icon("triangle-exclamation"), " Issue Types — What Is Detected & How It Is Corrected"),
+      shiny::tagList(shiny::icon("triangle-exclamation"), " Issue Types \u2014 What Is Detected & How It Is Corrected"),
       style = "font-weight: bold;"
     ),
     shiny::p("Click each issue type to expand a before/after example.",
@@ -117,7 +117,7 @@ help_content_ped_cleaner <- function(collapse_fn = NULL, id_prefix = "") {
           ped_row("A1", "B1", "C1"),
           ped_row("A1", "B1", "C1", bg = "#f8d7da")
         )),
-        shiny::p("The highlighted row is an exact copy — only one row will be kept.",
+        shiny::p("The highlighted row is an exact copy \u2014 only one row will be kept.",
                  style = "color: #721c24; font-size: 11px; margin-bottom: 6px;"),
         shiny::tags$strong("After:"),
         ped_table(ped_row("A1", "B1", "C1"))
@@ -137,7 +137,7 @@ help_content_ped_cleaner <- function(collapse_fn = NULL, id_prefix = "") {
           ped_row("A1", "B1", "C1"),
           ped_row("A1", "B2", "C1", bg = "#f8d7da")
         )),
-        shiny::p(shiny::HTML("<strong>A1</strong> has two different male parents (B1 and B2) — male_parent cannot be determined."),
+        shiny::p(shiny::HTML("<strong>A1</strong> has two different male parents (B1 and B2) \u2014 male_parent cannot be determined."),
                  style = "color: #856404; font-size: 11px; margin-bottom: 6px;"),
         shiny::tags$strong("After:"),
         ped_table(ped_row("A1", "0", "C1", bg = "#fff3cd")),
@@ -159,7 +159,7 @@ help_content_ped_cleaner <- function(collapse_fn = NULL, id_prefix = "") {
           ped_row("A1", "B1", "C1"),
           ped_row("A2", "C1", "B1", bg = "#f8d7da")
         )),
-        shiny::p(shiny::HTML("<strong>B1</strong> and <strong>C1</strong> swap male_parent/female_parent roles across records — flagged for review."),
+        shiny::p(shiny::HTML("<strong>B1</strong> and <strong>C1</strong> swap male_parent/female_parent roles across records \u2014 flagged for review."),
                  style = "color: #856404; font-size: 11px;")
       )
     ),
@@ -173,7 +173,7 @@ help_content_ped_cleaner <- function(collapse_fn = NULL, id_prefix = "") {
                  style = "margin-bottom: 6px;"),
         shiny::tags$strong("Before:"),
         ped_table(ped_row("A1", "B1", "C1")),
-        shiny::p(shiny::HTML("<strong>B1</strong> and <strong>C1</strong> are referenced but have no row of their own — missing parents are added automatically with unknown parents (0)."),
+        shiny::p(shiny::HTML("<strong>B1</strong> and <strong>C1</strong> are referenced but have no row of their own \u2014 missing parents are added automatically with unknown parents (0)."),
                  style = "color: #0c5460; font-size: 11px; margin-bottom: 6px;"),
         shiny::tags$strong("After:"),
         ped_table(shiny::tagList(
@@ -197,7 +197,7 @@ help_content_ped_cleaner <- function(collapse_fn = NULL, id_prefix = "") {
           ped_row("B1", "A1", "C2", bg = "#f8d7da")
         )),
         shiny::p(shiny::HTML("<strong>A1</strong> is listed as the male_parent of <strong>B1</strong>, but <strong>B1</strong>
-        is also listed as the male_parent of <strong>A1</strong> — flagged for review."),
+        is also listed as the male_parent of <strong>A1</strong> \u2014 flagged for review."),
                  style = "color: #721c24; font-size: 11px;")
       )
     ),
@@ -209,7 +209,7 @@ help_content_ped_cleaner <- function(collapse_fn = NULL, id_prefix = "") {
               style = "font-weight: bold;"),
     shiny::tags$ul(
       style = "font-size: 13px;",
-      shiny::tags$li(shiny::HTML("<code>corrected_pedigree.txt</code> — the cleaned pedigree, tab-separated.")),
+      shiny::tags$li(shiny::HTML("<code>corrected_pedigree.txt</code> \u2014 the cleaned pedigree, tab-separated.")),
       shiny::tags$li(shiny::HTML("One <code>.txt</code> report per issue type (only included if issues were found):
       <code>exact_duplicates.txt</code>, <code>conflicting_ids.txt</code>,
       <code>inconsistent_sex_roles.txt</code>, <code>missing_parents.txt</code>,

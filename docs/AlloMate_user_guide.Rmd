@@ -1,0 +1,476 @@
+---
+title: "AlloMate Tutorial"
+subtitle: "Mate allocation with pedigree kinship, weighted EBVs and Optimum Contribution Selection in a Shiny app"
+author: "Josue Chinchilla-Vargas, Arlyn Ackerman, Cristiane H. Taniguti, Alexander M. Sandercock, and the Breeding Insight Team"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    theme: flatly
+    highlight: tango
+    css: BIcolors_template.css
+    includes:
+      in_header: header.html
+    toc: true
+    toc_depth: 3
+    toc_float:
+      collapsed: true
+      smooth_scroll: true
+    number_sections: true
+    code_folding: show
+    df_print: paged
+---
+
+<!-- Screenshots: run source("docs/make_screenshots.R") from the package root
+     after source("data-raw/make_example_data.R"). docs/images is not kept in
+     git: the knitted HTML embeds the pictures, so make them again before knitting. -->
+
+```{r, echo=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE, eval = FALSE, message = FALSE, warning = FALSE,
+  fig.align = "center", fig.width = 7, fig.height = 4.5
+)
+```
+
+```{r example-results, include = FALSE, eval = TRUE}
+# Example files (inst/extdata) and the results shown in the screenshots. The
+# app runs these AlloMate functions in the same order, so the numbers in the
+# text match the app. They are internal functions, reached with get().
+library(dplyr)
+if (file.exists("../DESCRIPTION") && requireNamespace("pkgload", quietly = TRUE)) {
+  pkgload::load_all("..", quiet = TRUE)
+} else {
+  library(AlloMate)
+}
+am      <- function(f) get(f, envir = asNamespace("AlloMate"))
+ex_dir  <- if (dir.exists("../inst/extdata")) "../inst/extdata" else system.file("extdata", package = "AlloMate")
+ex      <- function(f) file.path(ex_dir, f)
+read_ex <- function(f) utils::read.delim(ex(f), check.names = FALSE, stringsAsFactors = FALSE)
+
+has_optisel <- requireNamespace("optiSel", quietly = TRUE)
+allomate_version <- if (file.exists("../DESCRIPTION")) read.dcf("../DESCRIPTION", "Version")[1] else
+  as.character(utils::packageVersion("AlloMate"))
+
+# Parameters used in the screenshots
+weights   <- c(yield = 0.6, quality = 0.4)
+threshold <- 0.1
+inbreed   <- 0.05
+n_off     <- 100
+
+# Step 1: candidates (list of candidates with sex)
+cl         <- am("read_candidates")(list(datapath = ex("example_candidates.txt")))
+candidates <- cl$candidates; males <- cl$males; females <- cl$females
+
+# Step 2: pedigree, cleaned and turned into a kinship matrix
+ped_raw  <- suppressMessages(readr::read_table(ex("example_pedigree.txt"), show_col_types = FALSE))
+ped_cl   <- am("clean_pedigree")(ped_raw, return_stats = TRUE)
+ped_stat <- ped_cl$stats
+kin      <- am("compute_kinship_matrix")(ped_cl$pedigree, males, females)
+kin_all  <- kinship2::kinship(ped_cl$pedigree)
+kin_tab  <- table(round(kin$results$Kinship, 3))
+
+# Step 4: traits, weights and the selection index
+inp <- list(trait_file_1 = list(datapath = ex("example_ebv_yield.txt")),   trait_weight_1 = weights[["yield"]],
+            trait_file_2 = list(datapath = ex("example_ebv_quality.txt")), trait_weight_2 = weights[["quality"]])
+ebv    <- suppressMessages(am("process_ebvs")(2, inp))
+joint  <- am("calculate_index")(ebv$joint_ebvs, ebv$rel_weights)
+cand_ebv <- joint %>%
+  filter(ID %in% candidates$id) %>%
+  right_join(candidates, by = c("ID" = "id")) %>%
+  select(id = ID, sex, index_val)
+missing_ebv <- cand_ebv$id[is.na(cand_ebv$index_val)]
+ebv_only    <- setdiff(unique(joint$ID), candidates$id)
+
+# Kinship and EBV tab: mean index of every male x female cross, then the filters
+m_ebv <- cand_ebv %>% filter(id %in% males,   !is.na(index_val))
+f_ebv <- cand_ebv %>% filter(id %in% females, !is.na(index_val))
+ebv_mat <- outer(m_ebv$index_val, f_ebv$index_val, function(x, y) round((x + y) / 2, 2))
+dimnames(ebv_mat) <- list(m_ebv$id, f_ebv$id)
+ebv_quads <- data.frame(Q25 = NA, Q50 = NA, Q75 = NA, Q100 = NA, row.names = "EBV")
+ebv_quads[1, ] <- stats::quantile(ebv_mat, c(0.25, 0.5, 0.75, 1))
+quads_all <- rbind(kin$quads, ebv_quads)
+full_res <- left_join(
+  kin$results,
+  tibble::as_tibble(ebv_mat, rownames = "Male") %>%
+    tidyr::pivot_longer(-Male, names_to = "Female", values_to = "EBV"),
+  by = c("Female", "Male"))
+filter_at <- function(th) full_res %>% filter(EBV > 0, (is.na(Kinship) | Kinship < th))
+filtered  <- filter_at(threshold)
+
+# Step 5: Optimum Contribution Selection (optiSel when installed, as in the app)
+cand_ocs <- cand_ebv %>% filter(!is.na(index_val))
+run_one <- function(ub) {
+  res <- tryCatch(
+    if (has_optisel) am("run_ocs")(cand_ocs, kin_all, cand_ocs$index_val, ub, n_off, per_pair_kinship_limit = ub)
+    else am("run_custom_ocs")(cand_ocs, kin_all, cand_ocs$index_val, ub, n_off),
+    error = function(e) NULL)
+  if (is.null(res)) return(NULL)
+  list(res = res, fmt = am("format_ocs_results")(res))
+}
+ocs <- run_one(inbreed)
+
+# The lowest mean kinship the candidates can reach (males and females each
+# contribute half), so the lowest desired inbreeding rate that can be met
+Kc   <- kin_all[cand_ocs$id, cand_ocs$id]
+isM  <- as.numeric(cand_ocs$sex == "M")
+qp   <- quadprog::solve.QP(Dmat = 2 * Kc + diag(1e-8, nrow(Kc)), dvec = rep(0, nrow(Kc)),
+                           Amat = cbind(isM, 1 - isM, diag(nrow(Kc))),
+                           bvec = c(0.5, 0.5, rep(0, nrow(Kc))), meq = 2)
+min_kin <- sum(qp$solution * (Kc %*% qp$solution))
+rates   <- c(0.05, 0.075, 0.10)
+by_rate <- do.call(rbind, lapply(rates, function(r) {
+  o <- run_one(r)
+  if (is.null(o)) return(NULL)
+  data.frame(`Desired inbreeding rate` = r,
+             `Candidates selected` = nrow(o$res$Candidate),
+             `Mean EBV index of the contributions` = round(sum(o$res$Candidate$oc * o$res$Candidate$BV) / sum(o$res$Candidate$oc), 2),
+             `Matings` = nrow(o$fmt$mating_table), check.names = FALSE)
+}))
+all_mean <- round(mean(cand_ocs$index_val), 2)
+```
+
+# Introduction
+
+AlloMate is a Shiny app that helps a breeding program decide which candidates to use as parents and how to pair them. It combines three pieces of information:
+
+1. **Pedigree kinship**: how related each male is to each female, computed from the pedigree.
+2. **Breeding values**: the estimated breeding values (EBVs) of one or more traits, combined with weights into a single selection index.
+3. **Optimum Contribution Selection (OCS)**: the contribution of each candidate to the next generation that gives the highest mean index while keeping the mean kinship below a limit you set.
+
+The result is a ranked list of crosses that pass your kinship and EBV filters, the optimum contribution and number of offspring of each selected candidate, and a mating plan. AlloMate is a graphical front end that uses the [kinship2](https://CRAN.R-project.org/package=kinship2) package for the kinship matrix and [optiSel](https://CRAN.R-project.org/package=optiSel) for OCS. It is species-agnostic.
+
+A typical use goes in this order:
+
+1. Do I have a clean pedigree for my candidates, and how related are they? -> **Core Data Inputs**
+2. Which crosses combine good breeding values with low kinship? -> **Kinship and EBV** tab
+3. How much should each candidate contribute, and who should mate with whom? -> **Optimum Contribution Selection** tab
+
+| Part of the app | Use it to | Main output |
+|---|---|---|
+| Home | Read what AlloMate does and find the links | Overview, links |
+| Mate Allocation > Inputs | Upload the files and set the parameters | File and pedigree status |
+| Mate Allocation > Kinship and EBV | Check kinship and breeding values of all crosses | Quartile table, filtered list of crosses |
+| Mate Allocation > Optimum Contribution Selection | Optimise contributions and allocate matings | Candidate table, mating plan |
+| Help | Read the steps, file formats and parameters | Help text |
+
+![AlloMate home page, with the sidebar listing Home, Mate Allocation, Source Code and Help.](images/01_home.png)
+
+## Remarks
+
+AlloMate works best when the following conditions hold:
+
+- **Kinship comes from the pedigree only.** The values are as good as the pedigree: missing or wrong parents make relatives look unrelated. Individuals with an unknown parent are treated as unrelated founders.
+- **EBVs come from your own evaluation.** AlloMate does not estimate breeding values; it reads them from a file for each trait.
+- **EBVs are not rescaled.** The index is the sum of each EBV times its weight, so a trait on a larger scale (for example kilograms against grams) dominates the index even with equal weights. Put the traits on a comparable scale before uploading them.
+- **Every candidate is in the pedigree.** A candidate without a row in the pedigree stops the kinship calculation (see [Troubleshooting](#troubleshooting)). Their parents do not need a row.
+- **One generation of candidates is allocated at a time.** OCS here is for discrete generations: the candidates are the individuals that can be parents of the next generation, and males and females each contribute half of it.
+
+# Install and run
+
+Install AlloMate from GitHub by copying and pasting this code into your R console. OCS needs the **optiSel** package, and the kinship matrix is computed with **kinship2**, so install both from CRAN. The last line opens the app.
+
+```{r}
+# AlloMate
+if (!requireNamespace("remotes", quietly = TRUE)) install.packages("remotes")
+remotes::install_github("Breeding-Insight/AlloMate")
+
+# kinship matrix and Optimum Contribution Selection (CRAN)
+install.packages(c("kinship2", "optiSel"))
+
+AlloMate::run_app()
+```
+
+Make sure kinship2 is installed before you start. AlloMate lists it as a suggested package, and without it the app does not stop: it uses a placeholder kinship matrix (0.5 for every pair of individuals), so the kinship results and the crosses it keeps are meaningless.
+
+`run_app()` opens the app in the RStudio viewer or in your browser. The version of AlloMate is at the bottom left of every page. The Inputs box of Mate Allocation shows the solver in use (`Current solver: Optisel`, or `quadprog fallback` when optiSel is not installed).
+
+The sidebar has the **Home** page, the **Mate Allocation** analysis, a **Source Code** link to the GitHub repository and a **Help** page. Mate Allocation also has a yellow **Help** button at the bottom of its Inputs box, which opens the steps, the file formats and the parameters in a window.
+
+![Help window of the Mate Allocation tab, with the overview, the steps, the input file formats and collapsible panels for each parameter.](images/09_help_modal.png)
+
+# Example data
+
+The screenshots use a small simulated data set. It has 6 sires (`S001` to `S006`) and 12 dams (`D001` to `D012`) without parents (the founders). Each sire is mated to two dams, and each of these 12 families has two offspring, one male and one female. The 24 offspring (`A001` to `A024`) are the selection candidates: 12 males and 12 females. Two traits, **Yield** and **Quality**, have EBVs for the candidates and the founders. The breeding values follow the sire, so the best candidates are relatives, which is the situation OCS is made for.
+
+AlloMate does not have an *Example files* link, so use the copies installed with the package, or the files in the `inst/extdata` folder of the repository:
+
+```{r}
+list.files(system.file("extdata", package = "AlloMate"))
+```
+
+```{r, echo = FALSE, eval = TRUE, comment = ""}
+cat(list.files(ex_dir, pattern = "^example_"), sep = "\n")
+```
+
+The data set also has one case of every message the app shows:
+
+| Individual | Case | Where it shows up |
+|---|---|---|
+| `A005` | Its row appears twice | Pedigree status: duplicates removed |
+| `Z001` | Recorded as its own male parent | Pedigree status: circular reference |
+| `S001` to `S006`, `D001` to `D012` | Founders, both parents unknown (`0`) | Pedigree status: unknown parents |
+| Candidates of one family | Full sibs, kinship 0.25 | Kinship and EBV: excluded by a threshold of 0.25 or less |
+| Candidates of the two families of a sire | Half sibs, kinship 0.125 | Kinship and EBV: excluded by a threshold of 0.125 or less |
+| `A024` | A female candidate with no EBV in any trait file | Candidate-EBV Mapping Summary: candidate without EBV |
+| 18 founders | Have EBVs but are not candidates | Candidate-EBV Mapping Summary: EBVs removed |
+| Families of `S001` and `S002` | Best Yield, so best index | OCS limits their contribution |
+
+# Input files
+
+All files are uploaded in the browser. They are read as plain text separated by white space (tabs or spaces), so use tab-separated `.txt` files. Individual ids must match exactly between files: case matters (`a1` and `A1` are different individuals) and an id cannot contain spaces.
+
+| File | Required columns | Example file | Used by |
+|---|---|---|---|
+| Candidates | `id`, `sex` (`M` or `F`) | `example_candidates.txt` | Everything |
+| Pedigree | `id`, `male_parent`, `female_parent`; unknown parent = `0` | `example_pedigree.txt` | Kinship, OCS |
+| EBVs (one file per trait) | An id column and an EBV column, in this order | `example_ebv_yield.txt`, `example_ebv_quality.txt` | Index, OCS |
+
+- **Candidates.** The column names are matched ignoring case, and `candidate` is also accepted for `id`. The sex values `m` and `f` are read as `M` and `F`. Only individuals with sex `M` are crossed with individuals with sex `F`.
+- **Pedigree.** The three column names must be written in lower case exactly as above. One row per individual, and parents do not need a row of their own. Extra columns are ignored.
+- **EBVs.** The first column is read as the id and the second as the EBV, whatever their names. Use one file per trait; all files should list the same candidates.
+
+## File examples
+
+**Candidates** (`example_candidates.txt`), first rows:
+
+```{r, echo = FALSE, eval = TRUE}
+utils::head(read_ex("example_candidates.txt"), 6)
+```
+
+**Pedigree** (`example_pedigree.txt`): the founders, the offspring and the two rows that show cases of the pedigree status box, the repeated `A005` and `Z001`.
+
+```{r, echo = FALSE, eval = TRUE}
+ped_show <- read_ex("example_pedigree.txt")
+rbind(utils::head(ped_show, 3), ped_show[ped_show$id %in% c("A001", "A002", "A005"), ], utils::tail(ped_show, 1))
+```
+
+**EBVs** (`example_ebv_yield.txt` and `example_ebv_quality.txt`), first rows. They list the founders first and then the candidates.
+
+```{r, echo = FALSE, eval = TRUE}
+cbind(utils::head(read_ex("example_ebv_yield.txt"), 4), Quality = utils::head(read_ex("example_ebv_quality.txt"), 4)$EBV)
+```
+
+## Missing data
+
+- **Unknown parent**: `0`. An individual with an unknown parent is treated as a founder, unrelated to the others.
+- **Individuals used as both male and female parent** are treated as unknown parents wherever they are listed as a parent, because the pedigree cannot tell which role is right.
+- **Repeated ids** in the pedigree: the first row is kept and the others are removed.
+- **A candidate without an EBV in any trait file** is excluded from the analysis, and the Kinship and EBV tab lists it. **A candidate with an EBV in some trait files but not in others** is kept, and the missing EBV counts as `0` in the index. Check that the files cover the same candidates.
+- **EBVs of individuals that are not candidates** are ignored, and the Kinship and EBV tab reports how many were removed.
+
+# The Mate Allocation tab
+
+All the analysis is in one tab with three columns, from left to right:
+
+- **Inputs**: the files and the parameters, in the order you use them (Core Data Inputs, Weighted EBVs, Optimum Contribution Selection, Export Results).
+- **AlloMate Results**: three tabs. *Instructions* has the steps, *Kinship and EBV* and *Optimum Contribution Selection* have the results.
+- **Status**, **Getting Started** and **File Status**: a progress bar, the steps marked `[Done]`, `[Pending]` or `[Error]`, and the state of each file.
+
+The tab follows what you upload: the kinship results appear when the candidates and the pedigree are in, the EBV results when the trait files are in, and the optimum contributions when you click **Run OCS**. The progress bar goes to 20% when the candidates are read, 40% to 60% for the pedigree and kinship, 80% when the EBV matrix is ready and 100% when OCS is finished.
+
+The sections below follow the five steps of the **Getting Started** box.
+
+## Candidates and pedigree (steps 1 and 2)
+
+1. Under **Core Data Inputs**, upload the **list of candidates** (`example_candidates.txt`).
+2. Upload the **pedigree file** (`example_pedigree.txt`). The pedigree is cleaned and the kinship matrix is computed as soon as the file is in. Upload the candidates first: if the pedigree goes first, upload it again after the candidates.
+3. Read the pedigree status box under the upload. It is green, yellow and red as needed:
+
+| Box | Message | Meaning |
+|---|---|---|
+| Green | *N records loaded* | Rows read from the file |
+| Yellow | *N individuals with unknown parent(s) (treated as founders)* | Rows where one or both parents are `0` or empty |
+| Yellow | *N circular references detected and broken at earliest generation* | An individual recorded as its own parent; its row is removed |
+| Yellow | *N selection candidates missing from pedigree* | Candidates without a row in the pedigree |
+| Red | *N duplicates removed* | Repeated ids; only the first row is kept |
+
+![Mate Allocation tab after the candidates and the pedigree are uploaded, with the pedigree status box, the Getting Started steps and the File Status panel.](images/02_candidates_pedigree.png)
+
+In the example, `r ped_stat$records_loaded` records are loaded, `r ped_stat$unknown_parent_count` individuals have unknown parents (the 18 founders and `Z001`), `r ped_stat$circular_reference_count` row is a circular reference (`Z001`) and `r ped_stat$duplicates_removed` duplicate is removed (the second row of `A005`).
+
+The **Kinship and EBV** tab opens with the message *Kinship matrix generated successfully* and a table with the quartiles of the kinship of all `r length(males)` x `r length(females)` male-female crosses (**Q25**, **Q50**, **Q75** and **Q100**, the maximum). The kinship coefficient is the probability that two alleles taken at random, one from each individual, are identical by descent: 0.25 between full sibs or between a parent and its offspring, 0.125 between half sibs and 0.0625 between first cousins.
+
+```{r, echo = FALSE, eval = TRUE}
+kin$quads
+```
+
+In the example, `r kin_tab[["0"]]` of the `r nrow(kin$results)` crosses are between unrelated candidates (kinship 0), `r kin_tab[["0.125"]]` are between half sibs and `r kin_tab[["0.25"]]` are between full sibs. This is why the first three quartiles are 0 and the maximum is 0.25.
+
+![Kinship and EBV tab with the kinship matrix message and the table of kinship quartiles. The message under it asks for the trait EBVs.](images/03_kinship_table.png)
+
+## Kinship threshold (step 3)
+
+**Max kinship allowed between mates** is the highest kinship accepted for a cross in the Kinship and EBV tab. Crosses with a kinship equal to or higher than the threshold are removed from that tab and from the downloaded files. The default, 1, removes nothing. A value of 0.0625 excludes crosses between first cousins and closer relatives.
+
+The threshold only filters the Kinship and EBV results. The mating plan of OCS uses the desired inbreeding rate (see [Optimum Contribution Selection](#ocs-section)), not the threshold.
+
+In the example, a threshold of `r threshold` leaves only crosses between unrelated candidates, because the half sibs (0.125) and the full sibs (0.25) are above it.
+
+## Traits and weights (step 4)
+
+1. Under **Weighted EBVs**, upload the EBV file of **trait 1** (`example_ebv_yield.txt`) and give its **relative weight** (0.6).
+2. Click **+ Add trait** to add a second trait, upload `example_ebv_quality.txt` and give it the weight 0.4. **- Remove trait** removes the last one.
+3. The weights must sum to 1. With one trait the weight is 1.
+
+The selection index of a candidate is the sum of its EBVs times their weights. In the example, the index is 0.6 x Yield + 0.4 x Quality.
+
+Adding or removing a trait draws the trait boxes again, so upload the trait files again. The default weight of a new trait is 1 divided by the number of traits, rounded to three decimals. With three traits this gives 0.333 each, which sums to 0.999 and is not accepted, so type the weights.
+
+![Inputs box with the candidates and pedigree uploaded, the kinship threshold, and the Weighted EBVs section with two traits, each with its EBV file and relative weight.](images/04_traits.png)
+
+When the traits are in, the **Kinship and EBV** tab shows two blocks.
+
+The **Candidate-EBV Mapping Summary** says how the EBV files matched the candidates:
+
+- *Candidates lack corresponding EBVs: ... will be excluded from further analysis*, with a **view here** link that downloads the list of excluded ids. In the example, this is `r paste(missing_ebv, collapse = ", ")`.
+- *EBVs filtered for matching candidates: N EBVs removed*: the ids that have EBVs but are not candidates. In the example, `r length(ebv_only)` (the founders).
+- *Warning: Trait weights do not sum to 1*, when the weights are wrong.
+- *EBV matrix generated successfully*, when nothing needs attention. When every candidate has an EBV, the text *All selection candidates have corresponding EBVs* is also shown above the box.
+
+The **quartile table** now has a row for the EBV of the crosses, the mean of the index of the male and the female, next to the kinship row. The cells are coloured from Q25 (coral) to Q100 (light green).
+
+```{r, echo = FALSE, eval = TRUE}
+quads_all
+```
+
+The **results table** lists the crosses that pass both filters: the mean EBV of the cross is above 0 and the kinship is below the threshold. The EBV column is coloured by the quartiles of all crosses, so the crosses with the best index are green. In the example, `r nrow(filter_at(1))` of the `r nrow(filter(full_res, !is.na(EBV)))` crosses with an EBV have a mean index above 0, and `r nrow(filtered)` also have a kinship below `r threshold`.
+
+```{r, echo = FALSE, eval = TRUE}
+filtered %>% arrange(desc(EBV)) %>% utils::head(8)
+```
+
+![Kinship and EBV tab with the Candidate-EBV Mapping Summary, the table of kinship and EBV quartiles and the filtered crosses coloured by EBV.](images/05_kinship_ebv.png)
+
+## Optimum Contribution Selection (step 5) {#ocs-section}
+
+Index selection alone would use the best candidates as much as possible, and these are relatives, so the next generation would be inbred. OCS finds the contribution of each candidate that gives the highest mean index while the mean kinship of the next generation stays below a limit. The males contribute half of the next generation and the females the other half.
+
+Set the parameters under **Optimum Contribution Selection**:
+
+- **Desired Inbreeding Rate** (default 0.05): the upper limit for the mean kinship of the contributions of the selected candidates (`ub.pKin` in optiSel). Lower values keep more diversity and give less gain. A value that is too low cannot be reached, and OCS stops with a message that asks you to increase it.
+- **Number of Offspring** (default 100): the number of offspring to produce. The optimum contributions are rounded to whole numbers of offspring for each sex.
+- When optiSel is installed, three options appear:
+    - **Enforce per-pair kinship threshold in mating plan** (on by default): the mating plan only keeps pairs with a kinship below the desired inbreeding rate.
+    - **Use greedy mating (browser-safe)**: allocates the matings with a fast heuristic instead of a linear program. Use it if the app freezes with a large plan.
+    - **Bypass quadprog (heuristic contributions)**: skips the quadratic programming solver and uses a heuristic for the contributions.
+
+Then click **Run OCS**. The files, the weights and the pedigree are read again, and the app opens the **Optimum Contribution Selection** tab. The weights must sum to 1 or a window says so.
+
+![Inputs box with the Optimum Contribution Selection section: the solver status, the desired inbreeding rate, the number of offspring, the Run OCS button and the Download Results button.](images/06_ocs_inputs.png)
+
+The tab has two tables:
+
+- **Candidate table**: the selected candidates, with their **Optimal Contribution (%)** and the **# of offspring** they should have. The offspring are counted per parent, so the table adds up to twice the number of offspring requested: that number for the males and that number for the females.
+- **Mating plan**: the pairs (**Male**, **Female**), their **Kinship**, the **# Offspring** of the pair and the **Expected EBV**, the mean index of the two parents. A **Solver note** appears above it when the app had to use a simpler method to allocate the matings.
+
+```{r, echo = FALSE, eval = TRUE}
+if (!is.null(ocs)) ocs$fmt$candidate_table
+```
+
+```{r, echo = FALSE, eval = TRUE}
+if (!is.null(ocs)) utils::head(ocs$fmt$mating_table, 8)
+```
+
+![Optimum Contribution Selection tab with the table of selected candidates and the mating plan.](images/07_ocs_results.png)
+
+In the example with a desired inbreeding rate of `r inbreed` and `r n_off` offspring, `r if (!is.null(ocs)) ocs$fmt$summary_stats$n_candidates` candidates are selected (`r if (!is.null(ocs)) ocs$fmt$summary_stats$n_males` males and `r if (!is.null(ocs)) ocs$fmt$summary_stats$n_females` females) and the mating plan has `r if (!is.null(ocs)) ocs$fmt$summary_stats$n_matings` pairs. The candidates with the highest index are offspring of the sires `S001` and `S002`, and they get the largest contributions, but no candidate gets more than `r if (!is.null(ocs)) max(ocs$fmt$candidate_table[["Optimal Contribution (%)"]])`%, because these candidates are related to each other and using them more would push the mean kinship above the limit.
+
+### Choosing the desired inbreeding rate
+
+The rate sets the balance between gain and diversity. The table shows the example candidates run with three rates. The average index of the `r nrow(cand_ocs)` candidates is `r all_mean`. The lowest mean kinship these candidates can reach is `r round(min_kin, 3)`, which is the limit of what a desired inbreeding rate can ask for.
+
+```{r, echo = FALSE, eval = TRUE}
+by_rate
+```
+
+A higher rate lets OCS use fewer candidates, the best ones, so the index of the contributions increases. A rate below `r round(min_kin, 3)` cannot be reached with these candidates, and OCS stops with an error.
+
+## Download the results
+
+**Download Results** is enabled after OCS has run. It gives a zip file, `AlloMate_results-<date>.zip`, with tab-separated files:
+
+| File | Content |
+|---|---|
+| `README.tsv` | Overview of the files |
+| `Filtered_Results.tsv` | Crosses with a mean EBV above 0 and a kinship below the threshold |
+| `EBV_Matrix.tsv` | The male x female matrix of mean EBV, empty for the crosses that fail the filters |
+| `OCS_Candidates.tsv` | The selected candidates, with their optimum contribution and number of offspring |
+| `Mating_Plan.tsv` | The pairs, their kinship, number of offspring and expected EBV |
+| `Parameters.tsv` | The date, the kinship threshold, the desired inbreeding rate and the number of offspring |
+
+The files record the parameters but not the files you uploaded, so keep the zip next to your input files.
+
+![Getting Started box after the analysis, with the five steps marked as done and the message that the results are ready for review and export.](images/08_status_download.png)
+
+# Run the same analysis in R
+
+AlloMate does not export its functions, so there is no stable scripting interface. The steps the app runs can still be called with `:::`, which is useful to repeat a run or to check a number. The code below gives the same results as the app for the example files (it uses optiSel, as the app does when it is installed).
+
+```{r}
+library(dplyr)
+am <- function(f) get(f, envir = asNamespace("AlloMate"))      # internal functions
+ex <- function(f) system.file("extdata", f, package = "AlloMate")
+
+# 1. candidates and 2. pedigree -> kinship
+cand   <- am("read_candidates")(list(datapath = ex("example_candidates.txt")))
+ped    <- readr::read_table(ex("example_pedigree.txt"), show_col_types = FALSE)
+ped_cl <- am("clean_pedigree")(ped, return_stats = TRUE)
+kin    <- am("compute_kinship_matrix")(ped_cl$pedigree, cand$males, cand$females)
+
+# 4. EBVs of two traits and their weights -> selection index
+inp <- list(trait_file_1 = list(datapath = ex("example_ebv_yield.txt")),   trait_weight_1 = 0.6,
+            trait_file_2 = list(datapath = ex("example_ebv_quality.txt")), trait_weight_2 = 0.4)
+ebv   <- am("process_ebvs")(2, inp)
+joint <- am("calculate_index")(ebv$joint_ebvs, ebv$rel_weights)
+cands <- joint %>%
+  filter(ID %in% cand$candidates$id) %>%
+  right_join(cand$candidates, by = c("ID" = "id")) %>%
+  select(id = ID, sex, index_val) %>%
+  filter(!is.na(index_val))
+
+# 5. Optimum Contribution Selection and mating plan
+res <- am("run_ocs")(cands, kinship2::kinship(ped_cl$pedigree), cands$index_val,
+                     desired_inbreeding_rate = 0.05, num_offspring = 100,
+                     per_pair_kinship_limit = 0.05)
+am("format_ocs_results")(res)
+```
+
+# Troubleshooting {#troubleshooting}
+
+| What you see | Cause | What to do |
+|---|---|---|
+| *CANDIDATES: missing required column(s): id, sex* | The file is comma-separated, or a column is missing | Save the file as tab-separated text with the columns `id` and `sex` |
+| *Missing required column(s): ... File must contain: id, male_parent, female_parent* | The pedigree has other column names, for example `sire` and `dam`, or capital letters | Rename the columns to `id`, `male_parent` and `female_parent`, in lower case |
+| *Error processing pedigree ... subscript out of bounds* | A candidate has no row in the pedigree | Add a row for every candidate (with parents `0` if they are unknown) |
+| *Warning: Trait weights do not sum to 1* or the *Invalid Weights* window | The weights are not 1 in total | Edit the weights; with three traits, type them instead of using the defaults |
+| *Please upload trait EBVs.* | The pedigree is loaded, but no trait file and weight are | Upload at least one EBV file |
+| *Candidates lack corresponding EBVs* | Ids of the candidates are not in any EBV file | Check the ids (case matters) or accept that they are excluded |
+| *No feasible OCS solution found ... Try increasing the inbreeding rate*, or *OCS optimization failed: Constraints not met* | The candidates are so related that the mean kinship cannot get below the desired inbreeding rate | Increase the desired inbreeding rate, or reduce the number of offspring |
+| *OCS resulted in only one sex being selected* | The solution uses only males or only females | Check that both sexes have candidates with EBVs, and increase the rate |
+| *OCS functionality is not available* | optiSel is not installed | `install.packages("optiSel")` |
+| *Solver note: Greedy allocation ...* | The linear program could not allocate the matings, so a simpler method was used | Check the pairs in the mating plan; the note says why the method changed |
+| The **Download Results** button is grey | OCS has not run yet | Click **Run OCS** |
+
+# Tips
+
+- Check the pedigree status box first. Many duplicates, unknown parents or missing candidates mean the kinship values are not reliable.
+- Look at the quartile table before choosing a threshold. If Q50 is already high, the candidates are closely related and a low threshold will remove most crosses.
+- Use traits on a comparable scale. The index adds the raw EBVs, so a trait with a large variance decides the ranking even with a small weight.
+- Start with the default desired inbreeding rate, compare two or three values as in [Choosing the desired inbreeding rate](#choosing-the-desired-inbreeding-rate), and keep the one that fits the program. The table of the example is a model for that.
+- The kinship threshold and the desired inbreeding rate act in different places: the first filters the Kinship and EBV tab and its download, the second limits OCS and, when it is on, the pairs of the mating plan.
+- Keep the downloaded zip together with the input files, since the zip does not store them.
+
+# How to cite
+
+## AlloMate
+
+Chinchilla-Vargas J, Ackerman AJ, Taniguti CH, Sandercock AM. *AlloMate: Genetic Mate Allocation and Breeding Optimization App.* Version `r allomate_version`. RRID: SCR_027115. <https://github.com/Breeding-Insight/AlloMate>
+
+## Methods
+
+- Meuwissen THE (1997). Maximizing the response of selection with a predefined rate of inbreeding. *Journal of Animal Science* 75:934-940. <https://doi.org/10.2527/1997.754934x> (Optimum Contribution Selection)
+- Wellmann R (2019). Optimum contribution selection for animal breeding and conservation: the R package optiSel. *BMC Bioinformatics* 20:25. <https://doi.org/10.1186/s12859-018-2450-5> (optiSel)
+- Sinnwell JP, Therneau TM, Schaid DJ (2014). The kinship2 R package for pedigree data. *Human Heredity* 78:91-93. <https://pmc.ncbi.nlm.nih.gov/articles/PMC4154601> (kinship2)
+
+# About this guide
+
+This guide and the script that makes its example data (`data-raw/make_example_data.R`) were drafted with the help of an AI assistant (Claude, Anthropic). The numbers in the text are computed from the example files when the guide is knitted, with the same AlloMate functions the app calls.

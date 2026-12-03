@@ -2,3 +2,15 @@
 ^\.Rproj\.user$
 ^\.positai$
 ^\.claude$
+^docs$
+^data-raw$
+^\.vscode$
+^app\.R$
+^dev$
+^rsconnect$
+^data$
+^inst/data$
+^inst/scripts$
+^inst/app/docs$
+^cran-comments\.md$
+^CRAN-SUBMISSION$

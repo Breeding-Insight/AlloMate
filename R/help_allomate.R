@@ -63,34 +63,34 @@ help_content_allomate <- function(collapse_fn = NULL, id_prefix = "") {
     shiny::tags$ol(
       style = "font-size: 13px;",
       shiny::tags$li(shiny::HTML(
-        "<strong>Upload a candidate list</strong> — a <code>.csv</code> or <code>.txt</code>
+        "<strong>Upload a candidate list</strong> \u2014 a <code>.csv</code> or <code>.txt</code>
         file with columns <code>id</code> and <code>sex</code> (M / F)."
       )),
       shiny::tags$li(shiny::HTML(
-        "<strong>Upload a pedigree file</strong> — a tab-separated <code>.txt</code> file
+        "<strong>Upload a pedigree file</strong> \u2014 a tab-separated <code>.txt</code> file
         with columns <code>id</code>, <code>male_parent</code>, <code>female_parent</code>.
         The kinship matrix is computed automatically. Alternatively, switch the
         relationship matrix source to <em>Upload precomputed matrix (A/G/H)</em> to supply
         a genomic or combined matrix built in the <strong>Matrix Builder</strong> tab."
       )),
       shiny::tags$li(shiny::HTML(
-        "<strong>Set the kinship threshold</strong> — crosses with kinship at or above
+        "<strong>Set the kinship threshold</strong> \u2014 crosses with kinship at or above
         this value will be excluded from results."
       )),
       shiny::tags$li(shiny::HTML(
-        "<strong>Add trait files and weights</strong> — upload one EBV file per trait
+        "<strong>Add trait files and weights</strong> \u2014 upload one EBV file per trait
         and assign relative weights. Weights must sum to 1."
       )),
       shiny::tags$li(shiny::HTML(
-        "<strong>Review the Kinship and EBV tab</strong> — inspect the distribution
+        "<strong>Review the Kinship and EBV tab</strong> \u2014 inspect the distribution
         summary table and the filtered results matrix."
       )),
       shiny::tags$li(shiny::HTML(
-        "<strong>Configure and run OCS</strong> — set your desired inbreeding rate and
+        "<strong>Configure and run OCS</strong> \u2014 set your desired inbreeding rate and
         number of offspring, then click <em>Run OCS</em>."
       )),
       shiny::tags$li(shiny::HTML(
-        "<strong>Export results</strong> — click <em>Export All Results</em> to download
+        "<strong>Export results</strong> \u2014 click <em>Export All Results</em> to download
         a <code>.zip</code> file containing all tables and a parameter log."
       ))
     ),
@@ -169,19 +169,19 @@ help_content_allomate <- function(collapse_fn = NULL, id_prefix = "") {
       label        = "Precomputed Relationship Matrix (.csv, A/G/H)",
       body_content = shiny::tagList(
         shiny::p(
-          "A square CSV with individual IDs as both row and column names — the same
+          "A square CSV with individual IDs as both row and column names \u2014 the same
           format produced by the Matrix Builder tab's download.",
           style = "margin-bottom: 6px;"
         ),
         shiny::p(shiny::HTML(
           "Leave <em>Values are already kinship coefficients</em> unchecked for a standard
-          A/G/H relationship matrix (diagonal ≈ 1+F); it will be halved automatically to
+          A/G/H relationship matrix (diagonal \u2248 1+F); it will be halved automatically to
           the kinship scale used internally. Check the box only if uploading a matrix that is
-          already on the kinship (½) scale."
+          already on the kinship (\u00BD) scale."
         ), style = "font-size: 11px; color: #6c757d;"),
         shiny::p(shiny::HTML(
-          "G and H matrices additionally require genotype (marker/dosage) data — an ID
-          column plus one column per marker, coded 0/1/2 for diploids — uploaded in the
+          "G and H matrices additionally require genotype (marker/dosage) data \u2014 an ID
+          column plus one column per marker, coded 0/1/2 for diploids \u2014 uploaded in the
           <strong>Matrix Builder</strong> tab, which also needs a pedigree file for H."
         ), style = "font-size: 11px; color: #6c757d;")
       )
@@ -302,16 +302,16 @@ help_content_allomate <- function(collapse_fn = NULL, id_prefix = "") {
     shiny::tags$ul(
       style = "font-size: 13px;",
       shiny::tags$li(shiny::HTML(
-        "<strong>Kinship and EBV</strong> — displays the distribution summary
+        "<strong>Kinship and EBV</strong> \u2014 displays the distribution summary
         (Q25 / Q50 / Q75 / Q100) for both kinship and EBV, plus a filtered table of
         crosses that pass the kinship threshold and have a positive index EBV."
       )),
       shiny::tags$li(shiny::HTML(
-        "<strong>OCS</strong> — shows the selected candidates with their optimised
+        "<strong>OCS</strong> \u2014 shows the selected candidates with their optimised
         contributions from Optimum Contribution Selection."
       )),
       shiny::tags$li(shiny::HTML(
-        "<strong>Mate Allocation</strong> — shows the recommended mating plan with
+        "<strong>Mate Allocation</strong> \u2014 shows the recommended mating plan with
         allocated offspring counts. Maximize the results panel (expand icon, top-right)
         for a dashboard view: the Kinship/EBV quantile summary as a full-width header
         with the OCS and Mate Allocation tables side by side beneath it."
@@ -325,12 +325,12 @@ help_content_allomate <- function(collapse_fn = NULL, id_prefix = "") {
               style = "font-weight: bold;"),
     shiny::tags$ul(
       style = "font-size: 13px;",
-      shiny::tags$li(shiny::HTML("<code>README.tsv</code> — overview and explanation of all files.")),
-      shiny::tags$li(shiny::HTML("<code>Filtered_Results.tsv</code> — crosses with positive EBVs below the kinship threshold.")),
-      shiny::tags$li(shiny::HTML("<code>EBV_Matrix.tsv</code> — full male × female matrix with failing crosses masked.")),
-      shiny::tags$li(shiny::HTML("<code>OCS_Candidates.tsv</code> — selected candidates and their optimised contributions (OCS only).")),
-      shiny::tags$li(shiny::HTML("<code>Mating_Plan.tsv</code> — recommended mating pairs and offspring allocation (OCS only).")),
-      shiny::tags$li(shiny::HTML("<code>Parameters.tsv</code> — kinship threshold, inbreeding rate, and offspring count used."))
+      shiny::tags$li(shiny::HTML("<code>README.tsv</code> \u2014 overview and explanation of all files.")),
+      shiny::tags$li(shiny::HTML("<code>Filtered_Results.tsv</code> \u2014 crosses with positive EBVs below the kinship threshold.")),
+      shiny::tags$li(shiny::HTML("<code>EBV_Matrix.tsv</code> \u2014 full male \u00D7 female matrix with failing crosses masked.")),
+      shiny::tags$li(shiny::HTML("<code>OCS_Candidates.tsv</code> \u2014 selected candidates and their optimised contributions (OCS only).")),
+      shiny::tags$li(shiny::HTML("<code>Mating_Plan.tsv</code> \u2014 recommended mating pairs and offspring allocation (OCS only).")),
+      shiny::tags$li(shiny::HTML("<code>Parameters.tsv</code> \u2014 kinship threshold, inbreeding rate, and offspring count used."))
     )
   )
 }
