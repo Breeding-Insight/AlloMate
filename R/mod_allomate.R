@@ -130,7 +130,7 @@ mod_allomate_ui <- function(id) {
             value = NA, step = 1
           ),
           shiny::p(
-            "For replicable results: leave blank for a different result each run, or set a number to get the same OCS/mating plan every time for the same inputs.",
+            "The same inputs always give the same OCS/mating plan. The seed is only recorded with the exported parameters.",
             style = "color: #6c757d; font-size: 11px; margin-top: -8px; margin-bottom: 8px;"
           ),
           shiny::checkboxInput(
@@ -263,7 +263,7 @@ mod_allomate_ui <- function(id) {
               <li><strong>Step 4:</strong> Upload <strong>trait EBV files</strong> and assign weights. Weights must sum to 1.</li>
               <li><strong>Step 5:</strong> Configure OCS parameters and click <strong>Run OCS</strong>.</li>
               <li>Results are shown in the <strong>Kinship and EBV</strong>, <strong>OCS</strong>, and <strong>Mate Allocation</strong> tabs. Maximize the results panel for a dashboard view: the Kinship/EBV quantile summary as a full-width header with the OCS and Mate Allocation tables side by side beneath it.</li>
-              <li>Use <strong>Download Results</strong> to download a zip of all output tables.</li>
+              <li>Use <strong>Download All Tables (.zip)</strong> to download a zip of all output tables.</li>
             </ul>
           ')
         )

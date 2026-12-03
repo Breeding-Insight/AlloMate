@@ -7,9 +7,8 @@
 #   source("docs/make_screenshots.R")
 #
 # Needs shinytest2 (install.packages("shinytest2")), Google Chrome or Chromium,
-# and the packages the app uses, including kinship2 and optiSel (without optiSel
-# the app has no per-pair checkboxes and Run OCS stops). If a step fails, the
-# app log is printed to help find the problem.
+# and the packages the app uses. If a step fails, the app log is printed to help
+# find the problem.
 #
 # This script follows the one of the Familia guide. It was written without
 # running the app: check the first run and adjust the selectors if one fails.
@@ -27,8 +26,6 @@ if (!file.exists(file.path(ex_dir, "example_pedigree.txt")))
   stop("Example files not found: run source(\"data-raw/make_example_data.R\") first.")
 if (!requireNamespace("shinytest2", quietly = TRUE))
   stop("Install shinytest2 first: install.packages(\"shinytest2\")")
-if (!requireNamespace("optiSel", quietly = TRUE))
-  stop("Install optiSel first: install.packages(\"optiSel\")")
 dir.create(img_dir, showWarnings = FALSE)
 
 #### helpers ####
@@ -95,6 +92,23 @@ open_tab <- function(app, tab) {
   idle(app)
 }
 
+# Open a collapsed box of the module, e.g. the AlloMate Results box
+expand_box <- function(app, box_id) {
+  js(app, sprintf(
+    "var c = document.getElementById('%s');
+     if (c && c.classList.contains('collapsed-card'))
+       c.querySelector('[data-card-widget=\"collapse\"]').click();", id(box_id)), wait = 1)
+  idle(app)
+}
+
+# Maximize a box of the module, or restore it when it is maximized
+toggle_maximize <- function(app, box_id) {
+  js(app, sprintf(
+    "document.getElementById('%s').querySelector('[data-card-widget=\"maximize\"]').click();",
+    id(box_id)), wait = 1.5)
+  idle(app)
+}
+
 # Open a tab of the results box, e.g. "Kinship and EBV"
 open_results_tab <- function(app, label) {
   app$click(selector = sprintf("#%s a[data-value='%s']", id("main_tabs"), label))
@@ -158,6 +172,7 @@ make_screenshots <- function() {
     upload(app, id("pedigree_file"),  "example_pedigree.txt")
     wait_progress(app, "Kinship matrix ready")
     shot(app, "02_candidates_pedigree.png")
+    expand_box(app, "results_box")   # the results box starts collapsed
     open_results_tab(app, "Kinship and EBV")
     shot(app, "03_kinship_table.png")
 
@@ -181,7 +196,10 @@ make_screenshots <- function() {
     shot(app, "06_ocs_inputs.png", mark_card(app, id("run_ocs_btn")))   # the Inputs box
     app$click(input = id("run_ocs_btn"), wait_ = FALSE)
     wait_progress(app, "Finished", timeout = 5 * 60 * 1000)
-    shot(app, "07_ocs_results.png")
+    toggle_maximize(app, "results_box")   # quartiles on top, OCS and mating plan side by side
+    js(app, "document.querySelectorAll('.shiny-notification').forEach(function(n) { n.remove(); });")
+    shot(app, "07_ocs_results.png", paste0("#", id("results_box")))
+    toggle_maximize(app, "results_box")
     shot(app, "08_status_download.png", mark_card(app, id("dynamic_guide")))   # the Getting Started box
 
     #### Help window ####

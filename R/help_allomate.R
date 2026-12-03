@@ -90,7 +90,7 @@ help_content_allomate <- function(collapse_fn = NULL, id_prefix = "") {
         number of offspring, then click <em>Run OCS</em>."
       )),
       shiny::tags$li(shiny::HTML(
-        "<strong>Export results</strong> \u2014 click <em>Export All Results</em> to download
+        "<strong>Export results</strong> \u2014 click <em>Download All Tables (.zip)</em> to download
         a <code>.zip</code> file containing all tables and a parameter log."
       ))
     ),
