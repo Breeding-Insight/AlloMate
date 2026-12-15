@@ -1,0 +1,15 @@
+dev
+data-raw
+tests
+docs
+man
+.vscode
+.Rbuildignore
+cran-comments.md
+CRAN-SUBMISSION
+.claude
+.positai
+CLAUDE.md
+manuscript
+troubleshoot
+troubleshoot.txt

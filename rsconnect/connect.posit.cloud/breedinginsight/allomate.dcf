@@ -1,0 +1,11 @@
+name: allomate
+title: AlloMate
+username: breedinginsight
+account: breedinginsight
+server: connect.posit.cloud
+hostUrl: https://api.connect.posit.cloud/v1
+appId: 01a2428a-e1ba-dc71-c3c9-79327e6c2c42
+appGuid:
+bundleId:
+url: https://connect.posit.cloud/breedinginsight/content/01a2428a-e1ba-dc71-c3c9-79327e6c2c42
+version: 1

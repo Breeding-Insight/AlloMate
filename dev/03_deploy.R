@@ -46,15 +46,8 @@ rsconnect::writeManifest()
 rsconnect::deployApp(
   appName = desc::desc_get_field("Package"),
   appTitle = desc::desc_get_field("Package"),
-  appFiles = c(
-    # Add any additional files unique to your app here.
-    "R/",
-    "inst/",
-    "data/",
-    "NAMESPACE",
-    "DESCRIPTION",
-    "app.R"
-  ),
+  # No appFiles: passing it makes rsconnect skip every .rscignore file.
+  # What gets bundled is set by .rscignore, inst/.rscignore and inst/app/.rscignore.
   appId = rsconnect::deployments(".")$appID,
   lint = FALSE,
   forceUpdate = TRUE
